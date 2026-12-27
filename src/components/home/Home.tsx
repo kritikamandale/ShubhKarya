@@ -21,9 +21,9 @@ function Hero() {
             <Lotus /> Har Shubh Avsar, Ab Aur Bhi Khaas
           </div>
           <h1>
-            Every celebration
+            Every Celebration
             <br />
-            has a <em>story.</em>
+            has a <em>Story.</em>
           </h1>
           <p>
             Plan Indian weddings, family functions and festive gatherings. Find local vendors and
@@ -190,7 +190,7 @@ export default function Home() {
           matter to your family. Ask the planning assistant for ideas when you need a starting
           point.
         </p>
-        <h3>Frequently asked questions</h3>
+        <h3 id="faq">Frequently asked questions</h3>
         {[
           [
             'Can I plan several functions?',
@@ -210,12 +210,6 @@ export default function Home() {
             {a}
           </details>
         ))}
-      </section>
-      <section className="sk-final">
-        <h2>Let’s plan your next celebration.</h2>
-        <Link className="sk-btn" href="/host/events/new">
-          Start Planning <ArrowRight />
-        </Link>
       </section>
     </div>
   );

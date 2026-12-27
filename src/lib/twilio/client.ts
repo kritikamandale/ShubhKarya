@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import twilio from 'twilio';
 
 function getClient() {
@@ -10,7 +11,7 @@ function getClient() {
 }
 
 export function generateOTP(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
 }
 
 export async function sendPhoneOTP(to: string, otp: string): Promise<void> {

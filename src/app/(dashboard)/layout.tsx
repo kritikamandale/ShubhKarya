@@ -1,5 +1,7 @@
 'use client';
 
+import { useDashboardSession } from '@/hooks/useAuth';
+import { usePathname } from 'next/navigation'
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -9,13 +11,14 @@ import { MobileNav } from '@/components/layout/MobileNav';
 import { overlayVariants, drawerVariants } from '@/lib/animations';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const pathname=usePathname()
+  useDashboardSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="workspace flex h-dvh overflow-hidden bg-transparent text-[var(--foreground)]">
-
+    <div className="workspace flex min-h-dvh bg-transparent text-[var(--foreground)]">
       {/* ── Desktop sidebar (always visible lg+) ────────────────────── */}
-      <div className="hidden lg:flex lg:shrink-0">
+      <div className="sticky top-0 hidden h-dvh lg:flex lg:shrink-0">
         <Sidebar />
       </div>
 
@@ -49,18 +52,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </AnimatePresence>
 
       {/* ── Main content area ────────────────────────────────────────── */}
-      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col max-lg:h-dvh">
         {/* Top navbar */}
         <DashboardNavbar onMenuOpen={() => setSidebarOpen(true)} />
 
-        {/* Scrollable page content */}
-        <main className="flex-1 overflow-y-auto relative">
-
-
-
-          <div className="relative z-10 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 min-h-full ">
-            {children}
-          </div>
+        {/* Reserve space for mobile navigation outside the scrolling pane. */}
+        <main key={pathname} className="relative flex-1 max-lg:overflow-y-auto">
+          <div className="relative z-10 min-h-full p-4 sm:p-6 lg:p-8 lg:pb-8">{children}</div>
         </main>
 
         {/* Mobile bottom navigation */}

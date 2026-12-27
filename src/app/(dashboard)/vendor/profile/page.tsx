@@ -214,7 +214,7 @@ export default function VendorProfilePage() {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('folder', 'milap/vendors/'+existing?.id);
+      fd.append('folder', existing?.id?'milap/vendors/'+existing.id:'event-covers');
       const res = await fetch('/api/upload', { method: 'POST', body: fd });
       if (!res.ok) throw new Error('Upload failed');
       const { url } = await res.json() as { url: string };

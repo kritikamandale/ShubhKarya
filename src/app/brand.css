@@ -1,4 +1,5 @@
 :root {
+  --header-height: 80px;
   --font-poppins: Poppins;
   --font-playfair: 'Playfair Display Variable';
   --font-cinzel: 'Cinzel Decorative';
@@ -22,11 +23,10 @@ button:disabled {
   outline: 3px solid #bc7a12;
   outline-offset: 4px;
 }
-[id] {
-  scroll-margin-top: 90px;
+.sk-light :is(section,article,h3)[id], .sk-marketplace [id] {
+  scroll-margin-top: calc(var(--header-height) + 10px);
 }
 .sk-header,
-.sk-footer,
 .sk-header nav,
 .sk-btn,
 .track,
@@ -38,22 +38,25 @@ button:disabled {
   align-items: center;
   gap: 10px;
 }
-.sk-header,
-.sk-footer {
+.sk-header {
   justify-content: space-between;
   padding: 0 4.4%;
   font-weight: 500;
 }
 .sk-header {
-  position: sticky;
-  top: 0;
+  position: fixed;
+  inset: var(--viewport-top, 0px) 0 auto;
   z-index: 45;
-  height: 80px;
+  height: var(--header-height);
+  flex-shrink: 0;
   background: var(--paper);
   color: #421329;
   font-size: clamp(12px, 0.95vw, 15px);
-  transition: 0.3s;
+  transition: background-color 0.3s, box-shadow 0.3s;
   white-space: nowrap;
+}
+.sk-header + main {
+  padding-top: var(--header-height);
 }
 .sk-header.raised {
   background: #fffaf1f5;
@@ -128,7 +131,7 @@ button:disabled {
   color: #583c35;
   line-height: 1.8;
 }
-.sk-light :is(h1, h2, h3):not(.sk-journey h1):not(.sk-journey h2):not(.sk-journey h3),
+.sk-light :is(h1, h2, h3):where(:not(.sk-journey *)),
 .sk-panel :is(h1, h2, h3),
 .auth-box h1,
 .sk-final h2 {
@@ -139,7 +142,7 @@ button:disabled {
   color: var(--wine);
   margin: 14px 0 22px;
 }
-.sk-light h3:not(.sk-journey h3),
+.sk-light h3:where(:not(.sk-journey *)),
 .sk-panel h2,
 .sk-panel h3 {
   font-size: 26px;
@@ -200,7 +203,7 @@ button:disabled {
   padding: 15px 25px;
   font-size: 15px;
 }
-.hero-copy .outline-btn {
+.hero-copy .outline-btn, .sk-final .outline-btn {
   background: #38081966;
   color: var(--paper);
   border: 1px solid #fad481ab;
@@ -412,13 +415,9 @@ button:disabled {
   text-align: center;
 }
 .sk-final:before {
-  background: #35041cb0;
+  background: linear-gradient(#35041ca6,#35041ce6);
 }
-.sk-footer {
-  flex-wrap: wrap;
-  padding: 42px 5%;
-  gap: 24px;
-}
+
 .sk-panel {
   padding: clamp(16px, 2vw, 32px);
   border: 1px solid #e9d5ac;
@@ -545,8 +544,8 @@ button:disabled {
   }
 }
 @media (max-width: 640px) {
+  :root { --header-height: 66px; }
   .sk-header {
-    height: 66px;
     font-size: 12px;
     padding: 0 4%;
   }

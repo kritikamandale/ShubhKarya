@@ -1,3 +1,6 @@
+import { rateLimit, RATE_LIMITS } from '@/lib/utils/rateLimit';
+import { createHash } from 'node:crypto';
+import { clientIP } from '@/lib/auth/request';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
@@ -7,9 +10,10 @@ import { registerSchema } from '@/lib/validators/auth.schema';
 import { sendVerificationEmail } from '@/lib/resend/client';
 import { sendPhoneOTP, generateOTP } from '@/lib/twilio/client';
 
+const limit = rateLimit(RATE_LIMITS.register);
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+    const ip = clientIP(request);
 
     let body: unknown;
     try {
@@ -28,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     const { fullName, email, phone, password, role } = parsed.data;
 
-    const cleanName  = fullName.trim();
+    const cleanName = fullName.trim();
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim();
 
@@ -45,6 +49,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const limited = limit(request);
+    if (limited) return limited;
     const [passwordHash, verificationToken, otp] = await Promise.all([
       bcrypt.hash(password, 12),
       Promise.resolve(nanoid(64)),
@@ -53,49 +59,50 @@ export async function POST(request: NextRequest) {
 
     const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        fullName:               cleanName,
-        email:                  cleanEmail,
-        phone:                  cleanPhone,
-        passwordHash,
-        role:                   role as 'host' | 'vendor',
-        emailVerificationToken: verificationToken,
-        phoneOtp:               otp,
-        otpExpiresAt,
-      })
-      .returning({ id: users.id, email: users.email, fullName: users.fullName });
+    const newUser = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(users)
+        .values({
+          fullName: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          passwordHash,
+          role: role as 'host' | 'vendor',
+          emailVerificationToken:
+            'sha256:' + createHash('sha256').update(verificationToken).digest('hex'),
+          metadata: { termsAcceptedAt: new Date().toISOString() },
+          phoneOtp: otp,
+          otpExpiresAt,
+        })
+        .returning({ id: users.id, email: users.email, fullName: users.fullName });
 
+      await tx.insert(auditLogs).values({
+        userId: created.id,
+        action: 'user.register',
+        resourceType: 'user',
+        resourceId: created.id,
+        ipAddress: ip,
+        userAgent: request.headers.get('user-agent') ?? undefined,
+        success: true,
+        metadata: { role },
+      });
+      return created;
+    });
     await Promise.allSettled([
       sendVerificationEmail(newUser.email, newUser.fullName, verificationToken),
-      sendPhoneOTP(cleanPhone, otp),
+      sendPhoneOTP('+91' + cleanPhone, otp),
     ]);
-
-    await db.insert(auditLogs).values({
-      userId:       newUser.id,
-      action:       'user.register',
-      resourceType: 'user',
-      resourceId:   newUser.id,
-      ipAddress:    ip,
-      userAgent:    request.headers.get('user-agent') ?? undefined,
-      success:      true,
-      metadata:     { role },
-    });
 
     return NextResponse.json(
       { success: true, message: 'Account created successfully.' },
       { status: 201 }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    const cause = err instanceof Error && (err as NodeJS.ErrnoException).cause
-      ? String((err as NodeJS.ErrnoException).cause)
-      : undefined;
-    console.error('[register] ERROR:', message, cause);
-    return NextResponse.json(
-      { error: 'Registration failed',  },
-      { status: 500 }
-    );
+    if ((err as { cause?: { code?: string } }).cause?.code === '23505')
+      return NextResponse.json(
+        { error: 'An account with these details already exists.' },
+        { status: 409 }
+      );
+    return NextResponse.json({ error: 'Registration failed' }, { status: 500 });
   }
 }

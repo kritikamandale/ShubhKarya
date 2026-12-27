@@ -25,7 +25,7 @@ interface NotifItem {
 
 // ─── Notifications panel ──────────────────────────────────────────────────────
 
-function NotificationBell() {
+function NotificationBell({settingsHref}:{settingsHref:string}) {
   const [open, setOpen]       = useState(false);
   const [notifs, setNotifs]   = useState<NotifItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -77,7 +77,7 @@ function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 bg-[var(--card-bg)] border border-[var(--border-gold)] rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-6rem)] bg-[var(--card-bg)] border border-[var(--border-gold)] rounded-xl shadow-xl z-50 overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
             <h3 className="font-semibold text-sm text-[var(--pichwai-mid-brown)]">
               Notifications
@@ -120,7 +120,7 @@ function NotificationBell() {
 
           <div className="px-4 py-2.5 border-t border-[var(--border)] bg-[rgba(201,147,58,0.03)]">
             <Link
-              href="/host/settings"
+              href={settingsHref}
               onClick={() => setOpen(false)}
               className="text-xs text-[var(--pichwai-gold-deep)] hover:underline"
             >
@@ -148,7 +148,7 @@ export function DashboardNavbar({ onMenuOpen }: NavbarProps) {
   const settingsHref = user?.role === 'super_admin' ? '/admin/dashboard' : user?.role==='vendor'?'/vendor/settings':'/host/settings';
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-[var(--border-gold)] bg-[var(--card-bg)]">
+    <header className="sticky top-0 z-40 h-16 shrink-0 border-b border-[var(--border-gold)] bg-[var(--card-bg)]">
       <div className="flex h-full items-center justify-between px-4 sm:px-6">
         {/* Left: hamburger (mobile) */}
         <div className="flex items-center gap-3">
@@ -163,7 +163,7 @@ export function DashboardNavbar({ onMenuOpen }: NavbarProps) {
 
         {/* Right: notifications + user menu */}
         <div className="flex items-center gap-2">
-          <NotificationBell />
+          <NotificationBell settingsHref={settingsHref} />
 
           {/* User dropdown */}
           <DropdownMenu>

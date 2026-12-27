@@ -111,7 +111,7 @@ export default function GuestUploadPage({ params }: { params: Promise<{ inviteTo
     // We sign via the event's upload endpoint
     let sig: { signature: string; timestamp: number; cloudName: string; apiKey: string; folder: string; uploadUrl: string };
     try {
-      const r = await fetch(`/api/upload?eventId=${guestInfo!.eventId}`);
+      const r = await fetch(`/api/upload?eventId=${guestInfo!.eventId}`,{headers:{'x-invite-token':inviteToken}});
       if (!r.ok) throw new Error('No upload config');
       sig = await r.json();
     } catch {
@@ -131,6 +131,7 @@ export default function GuestUploadPage({ params }: { params: Promise<{ inviteTo
         form.append('timestamp', String(sig.timestamp));
         form.append('signature', sig.signature);
         form.append('folder', sig.folder);
+        form.append('transformation','f_auto,q_auto');
 
         const xhr = new XMLHttpRequest();
         xhr.open('POST', sig.uploadUrl);

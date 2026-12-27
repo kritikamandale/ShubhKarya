@@ -1,20 +1,15 @@
 import { cookies } from 'next/headers';
-import bcrypt from 'bcryptjs';
-import { eq, and } from 'drizzle-orm';
-import { db, userSessions } from '@/lib/db';
-import {
-  signAccessToken,
-  signRefreshToken,
-  verifyRefreshToken,
-  type TokenPayloadInput,
-} from './jwt';
-import type { JWTPayload, UserRole } from '@/types/auth.types';
+import { createHash, randomUUID } from 'node:crypto';
+import { eq, and, gt, isNull } from 'drizzle-orm';
+import { db, userSessions, users } from '@/lib/db';
+import { signAccessToken, signRefreshToken, verifyRefreshToken, verifyAccessToken } from './jwt';
+import type { UserRole } from '@/types/auth.types';
 
-const ACCESS_COOKIE  = 'milap_session';
+const ACCESS_COOKIE = 'milap_session';
 const REFRESH_COOKIE = 'milap_refresh';
-const CSRF_COOKIE    = 'milap_csrf';
+const CSRF_COOKIE = 'milap_csrf';
 
-const BASE_COOKIE = {
+export const BASE_COOKIE = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'strict' as const,
@@ -22,10 +17,7 @@ const BASE_COOKIE = {
 
 // ─── Cookie helpers ────────────────────────────────────────────────────────────
 
-export async function setSessionCookies(
-  accessToken: string,
-  refreshToken: string
-): Promise<void> {
+export async function setSessionCookies(accessToken: string, refreshToken: string): Promise<void> {
   const jar = await cookies();
 
   jar.set(ACCESS_COOKIE, accessToken, {
@@ -36,7 +28,7 @@ export async function setSessionCookies(
 
   jar.set(REFRESH_COOKIE, refreshToken, {
     ...BASE_COOKIE,
-    path: '/api/auth/refresh',
+    path: '/',
     maxAge: 7 * 24 * 60 * 60,
   });
 }
@@ -63,7 +55,7 @@ export async function getRawRefreshToken(): Promise<string | null> {
 export async function setCSRFCookie(token: string): Promise<void> {
   const jar = await cookies();
   jar.set(CSRF_COOKIE, token, {
-    httpOnly: false,  // must be readable by JS so the client can include it in headers
+    httpOnly: false, // must be readable by JS so the client can include it in headers
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
@@ -78,138 +70,89 @@ export interface DeviceInfo {
   platform?: string;
 }
 
+const digest = (value: string) => createHash('sha256').update(value).digest('hex');
+const expiration = () => new Date(Date.now() + 7 * 86400000);
+
 export async function createSession(
-  userId: string,
+  sub: string,
   role: UserRole,
   email: string,
   deviceInfo: DeviceInfo,
-  ipAddress: string
-): Promise<{ accessToken: string; refreshToken: string }> {
-  const payload: TokenPayloadInput = { sub: userId, role, email };
-
+  ipAddress?: string
+) {
+  const sid = randomUUID(),
+    claims = { sub, role, email, sid };
   const [accessToken, refreshToken] = await Promise.all([
-    signAccessToken(payload),
-    signRefreshToken(payload),
+    signAccessToken(claims),
+    signRefreshToken(claims),
   ]);
-
-  const tokenHash = await bcrypt.hash(refreshToken, 12);
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  await db.insert(userSessions).values({
-    userId,
-    refreshTokenHash: tokenHash,
-    deviceInfo: deviceInfo as Record<string, unknown>,
-    ipAddress,
-    userAgent: deviceInfo.userAgent,
-    isValid: true,
-    expiresAt,
-  });
-
+  await db
+    .insert(userSessions)
+    .values({
+      id: sid,
+      userId: sub,
+      refreshTokenHash: digest(refreshToken),
+      deviceInfo: { ...deviceInfo },
+      ipAddress,
+      userAgent: deviceInfo.userAgent,
+      expiresAt: expiration(),
+    });
   return { accessToken, refreshToken };
 }
 
-export async function refreshSession(rawRefreshToken: string): Promise<{
-  accessToken: string;
-  refreshToken: string;
-} | null> {
-  let payload: JWTPayload;
-  try {
-    payload = await verifyRefreshToken(rawRefreshToken);
-  } catch {
-    return null;
-  }
-
-  // Find all valid sessions for this user and check against each stored hash
-  const sessions = await db
-    .select()
+// Resolve the current role and check revocation even during the access token lifetime.
+async function current(token: string, refresh: boolean) {
+  const claims = await (refresh ? verifyRefreshToken(token) : verifyAccessToken(token)).catch(
+    () => null
+  );
+  if (!claims?.sid) return null;
+  const [row] = await db
+    .select({ sid: userSessions.id, sub: users.id, role: users.role, email: users.email })
     .from(userSessions)
+    .innerJoin(users, eq(users.id, userSessions.userId))
     .where(
       and(
-        eq(userSessions.userId, payload.sub),
-        eq(userSessions.isValid, true)
+        eq(userSessions.id, claims.sid),
+        eq(users.id, claims.sub),
+        eq(users.isActive, true),
+        isNull(users.deletedAt),
+        eq(userSessions.isValid, true),
+        gt(userSessions.expiresAt, new Date()),
+        refresh ? eq(userSessions.refreshTokenHash, digest(token)) : undefined
       )
     );
+  return row ? { row, claims } : null;
+}
 
-  let matchedSession: typeof sessions[0] | null = null;
-  for (const session of sessions) {
-    const matches = await bcrypt.compare(rawRefreshToken, session.refreshTokenHash);
-    if (matches) {
-      matchedSession = session;
-      break;
-    }
-  }
+export async function resolveSession(access?: string, refresh?: string) {
+  const active = access ? await current(access, false) : null;
+  if (active && active.claims.role === active.row.role && active.claims.email === active.row.email)
+    return { user: active.row };
+  // Parallel requests may renew access without competing for refresh-token rotation.
+  const source = active ?? (refresh ? await current(refresh, true) : null);
+  return source ? { user: source.row, renewed: await signAccessToken(source.row) } : null;
+}
 
-  if (!matchedSession || matchedSession.expiresAt < new Date()) {
-    return null;
-  }
-
-  // Invalidate old session (rotation — replay attack protection)
-  await db
-    .update(userSessions)
-    .set({ isValid: false })
-    .where(eq(userSessions.id, matchedSession.id));
-
-  // Issue new token pair
-  const tokenPayload: TokenPayloadInput = {
-    sub: payload.sub,
-    role: payload.role,
-    email: payload.email,
-  };
-
-  const [newAccessToken, newRefreshToken] = await Promise.all([
-    signAccessToken(tokenPayload),
-    signRefreshToken(tokenPayload),
+export async function refreshSession(raw: string) {
+  const source = await current(raw, true);
+  if (!source) return null;
+  const [accessToken, refreshToken] = await Promise.all([
+    signAccessToken(source.row),
+    signRefreshToken(source.row),
   ]);
-
-  const newHash    = await bcrypt.hash(newRefreshToken, 12);
-  const expiresAt  = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  await db.insert(userSessions).values({
-    userId:           payload.sub,
-    refreshTokenHash: newHash,
-    deviceInfo:       matchedSession.deviceInfo as Record<string, unknown>,
-    ipAddress:        matchedSession.ipAddress ?? undefined,
-    userAgent:        matchedSession.userAgent ?? undefined,
-    isValid:          true,
-    expiresAt,
-  });
-
-  return { accessToken: newAccessToken, refreshToken: newRefreshToken };
+  const changed = await db
+    .update(userSessions)
+    .set({ refreshTokenHash: digest(refreshToken), expiresAt: expiration() })
+    .where(and(eq(userSessions.refreshTokenHash, digest(raw)), eq(userSessions.isValid, true)))
+    .returning({ id: userSessions.id });
+  return changed.length ? { accessToken, refreshToken } : null;
 }
-
-export async function destroySession(rawRefreshToken: string): Promise<void> {
-  let payload: JWTPayload;
-  try {
-    payload = await verifyRefreshToken(rawRefreshToken);
-  } catch {
-    return;
-  }
-
-  const sessions = await db
-    .select()
-    .from(userSessions)
-    .where(
-      and(
-        eq(userSessions.userId, payload.sub),
-        eq(userSessions.isValid, true)
-      )
-    );
-
-  for (const session of sessions) {
-    const matches = await bcrypt.compare(rawRefreshToken, session.refreshTokenHash);
-    if (matches) {
-      await db
-        .update(userSessions)
-        .set({ isValid: false })
-        .where(eq(userSessions.id, session.id));
-      break;
-    }
-  }
-}
-
-export async function destroyAllSessions(userId: string): Promise<void> {
+export async function destroySession(raw: string) {
   await db
     .update(userSessions)
     .set({ isValid: false })
-    .where(eq(userSessions.userId, userId));
+    .where(eq(userSessions.refreshTokenHash, digest(raw)));
+}
+export async function destroyAllSessions(userId: string) {
+  await db.update(userSessions).set({ isValid: false }).where(eq(userSessions.userId, userId));
 }

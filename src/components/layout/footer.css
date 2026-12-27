@@ -1,0 +1,293 @@
+/* Keep the photo and link grid together below the fixed header.
+   Allow natural growth when zoom or larger text needs extra space. */
+.site-ending {
+  width: 100%;
+  min-height: calc(100svh - var(--header-height));
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.site-ending .sk-final {
+  display: grid;
+  align-items: center;
+  padding: 18px 5%;
+}
+.site-ending .sk-final h2 {
+  font-size: clamp(32px, min(3.5vw, 5.6svh), 56px);
+}
+.site-ending .ornament svg {
+  height: clamp(24px, 4svh, 40px);
+}
+.site-ending .sk-final .ornament {
+  margin: 0;
+}
+.sk-final h2 {
+  max-width: 23ch;
+  margin: 8px auto 12px;
+  text-wrap: balance;
+}
+.sk-final em,
+.sk-footer .sk-logo svg,
+.sk-final .ornament,
+.sk-footer .ornament {
+  color: var(--honey);
+}
+.sk-final p {
+  margin: 0 auto 18px;
+  text-wrap: balance;
+}
+.site-ending .sk-footer {
+  width: 100%;
+  background: #36051d;
+  border-top: 4px double #b78a42;
+}
+.sk-footer {
+  padding: clamp(18px, 4svh, 48px) 5% clamp(12px, 2.5svh, 26px);
+}
+.footer-columns {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  gap: 3vw;
+  max-width: 1460px;
+  margin: auto;
+}
+.footer-columns h2 {
+  font: 600 22px var(--font-playfair);
+  color: var(--honey);
+  margin-bottom: 10px;
+}
+.footer-columns p,
+.footer-columns nav a,
+.sk-footer small {
+  color: #f5dfd0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.footer-columns p {
+  max-width: 32ch;
+  margin-top: 17px;
+}
+.footer-columns nav a {
+  display: block;
+  width: fit-content;
+  padding: clamp(2px, 0.5svh, 5px) 0;
+  transition: color 0.2s;
+}
+.footer-columns nav a:hover {
+  color: var(--honey);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.sk-footer .ornament {
+  margin: clamp(10px, 2svh, 26px) auto 6px;
+}
+.sk-footer small {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+}
+
+@media (max-height: 740px), (max-width: 1080px) {
+  .site-ending .sk-final .sk-btn {
+    font-size: 14px;
+    padding: 11px 17px;
+  }
+  .footer-columns p,
+  .footer-columns nav a {
+    font-size: 13px;
+  }
+  .footer-columns h2 {
+    font-size: 19px;
+    margin-bottom: 6px;
+  }
+  .sk-footer {
+    padding: 20px 4% 12px;
+  }
+  .footer-columns {
+    gap: 2vw;
+  }
+}
+@media (max-width: 940px) {
+  .footer-columns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 2vw;
+  }
+  .footer-columns > div {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 5vw;
+  }
+  .footer-columns p {
+    margin: 0;
+    max-width: 60ch;
+  }
+  .sk-final p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .site-ending .sk-final {
+    padding: 16px 4%;
+  }
+  .site-ending .sk-final h2 {
+    font-size: clamp(24px, 6.8vw, 32px);
+    margin: 6px auto 10px;
+  }
+  .sk-final p {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .sk-final .flex {
+    gap: 8px;
+  }
+  .site-ending .sk-final .sk-btn {
+    font-size: clamp(12px, 3.2vw, 14px);
+    gap: 4px;
+    padding: 11px 2.5vw;
+    white-space: normal;
+  }
+  .footer-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 4vw;
+  }
+  .footer-columns > div {
+    display: block;
+  }
+  .footer-columns p {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .footer-columns nav a {
+    padding: 5px 0;
+    line-height: 1.4;
+  }
+  .sk-footer .ornament {
+    margin: 9px auto 4px;
+  }
+  .sk-footer small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 940px) and (max-height: 830px) {
+  .footer-columns p,
+  .sk-footer .ornament {
+    display: none;
+  }
+  .sk-footer small {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #b78a4266;
+  }
+  .footer-columns {
+    row-gap: 10px;
+  }
+  .footer-columns nav a {
+    font-size: clamp(12px, 3.45vw, 13px);
+    padding: 5px 0;
+  }
+  .sk-footer {
+    padding-block: 12px;
+  }
+}
+@media (max-height: 740px) {
+  .sk-final .ornament,
+  .sk-final p,
+  .sk-footer .ornament,
+  .footer-columns p {
+    display: none;
+  }
+  .site-ending .sk-final {
+    padding-block: 10px;
+  }
+  .site-ending .sk-final h2 {
+    margin-top: 0;
+    font-size: clamp(22px, 4.5svh, 30px);
+  }
+  .sk-footer small {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .sk-final .sk-btn svg {
+    display: none;
+  }
+  .footer-columns nav a {
+    font-size: 12px;
+  }
+}
+
+.footer-columns h2 button {
+  display: none;
+}
+@media (max-width: 370px) and (max-height: 790px) {
+  .sk-final .ornament,
+  .sk-final p {
+    display: none;
+  }
+  .footer-columns nav a {
+    padding: 4px 0;
+  }
+  .site-ending .sk-final h2 {
+    font-size: 21px;
+  }
+}
+
+/* Short screens show the same links on demand. Expanded groups grow
+   in normal flow so no link is clipped or trapped in a scroll pane. */
+@media (max-height: 660px) and (max-width: 700px), (max-height: 515px) {
+  .footer-columns h2 span {
+    display: none;
+  }
+  .footer-columns h2 {
+    margin: 0;
+    font-size: clamp(15px, 4.7vw, 18px);
+  }
+  .footer-columns h2 button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    width: 100%;
+    min-height: 44px;
+    border-bottom: 1px solid #b78a4266;
+    text-align: left;
+  }
+  .footer-columns button[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  .footer-links[data-expanded='false'] {
+    display: none;
+  }
+  .footer-columns {
+    row-gap: 4px;
+  }
+  .sk-footer {
+    padding-block: 10px;
+  }
+  .sk-footer small {
+    padding-top: 4px;
+    border: 0;
+  }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  .footer-columns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .footer-columns h2 {
+    font-size: 15px;
+  }
+  .footer-columns > div {
+    display: none;
+  }
+  .site-ending .sk-final h2 {
+    font-size: 21px;
+    max-width: 36ch;
+    margin-bottom: 8px;
+  }
+  .site-ending .sk-final .sk-btn {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+}

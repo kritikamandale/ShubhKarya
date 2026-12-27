@@ -1,4 +1,4 @@
-import {NextRequest} from 'next/server'
+import { NextRequest } from 'next/server';
 /**
  * Integration tests for the auth API routes.
  * Requires DATABASE_URL and REDIS_URL env vars (set in jest.setup.ts or CI).
@@ -10,10 +10,18 @@ import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 
 // ─── Mock external services that are not under test ──────────────────────────
 jest.mock('@/lib/resend/client', () => ({
-  resend: { emails: { send: jest.fn<() => Promise<{ id: string }>>().mockResolvedValue({ id: 'mock-email-id' }) } },
+  resend: {
+    emails: {
+      send: jest.fn<() => Promise<{ id: string }>>().mockResolvedValue({ id: 'mock-email-id' }),
+    },
+  },
 }));
 jest.mock('@/lib/twilio/client', () => ({
-  twilioClient: { messages: { create: jest.fn<() => Promise<{ sid: string }>>().mockResolvedValue({ sid: 'mock-sms-sid' }) } },
+  twilioClient: {
+    messages: {
+      create: jest.fn<() => Promise<{ sid: string }>>().mockResolvedValue({ sid: 'mock-sms-sid' }),
+    },
+  },
 }));
 jest.mock('@/lib/redis/client', () => {
   const store = new Map<string, string>();
@@ -24,20 +32,28 @@ jest.mock('@/lib/redis/client', () => {
         zadd: jest.fn().mockReturnThis(),
         zcard: jest.fn().mockReturnThis(),
         pexpire: jest.fn().mockReturnThis(),
-        exec: jest.fn<() => Promise<(unknown[] | null)[]>>().mockResolvedValue([null, null, [null, 1], null]),
+        exec: jest
+          .fn<() => Promise<(unknown[] | null)[]>>()
+          .mockResolvedValue([null, null, [null, 1], null]),
       })),
       get: jest.fn((k: string) => Promise.resolve(store.get(k) ?? null)),
-      set: jest.fn((k: string, v: string) => { store.set(k, v); return Promise.resolve('OK'); }),
-      del: jest.fn((k: string) => { store.delete(k); return Promise.resolve(1); }),
+      set: jest.fn((k: string, v: string) => {
+        store.set(k, v);
+        return Promise.resolve('OK');
+      }),
+      del: jest.fn((k: string) => {
+        store.delete(k);
+        return Promise.resolve(1);
+      }),
       ping: jest.fn<() => Promise<string>>().mockResolvedValue('PONG'),
     },
   };
 });
 
 // Dynamic import after mocks
-const getRegisterHandler = () => import('@/app/api/auth/register/route').then(m => m.POST);
-const getLoginHandler    = () => import('@/app/api/auth/login/route').then(m => m.POST);
-const getLogoutHandler   = () => import('@/app/api/auth/logout/route').then(m => m.POST);
+const getRegisterHandler = () => import('@/app/api/auth/register/route').then((m) => m.POST);
+const getLoginHandler = () => import('@/app/api/auth/login/route').then((m) => m.POST);
+const getLogoutHandler = () => import('@/app/api/auth/logout/route').then((m) => m.POST);
 
 function makeJsonRequest(body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest('http://localhost:3000/api/auth/register', {
@@ -55,11 +71,12 @@ describe('POST /api/auth/register', () => {
     phone: '9876543210',
     password: 'Test@1234',
     role: 'host',
+    terms: true,
   };
 
   it('rejects missing required fields with 400', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(makeJsonRequest({ email: 'x@x.com' }) as any);
+    const res = await POST(makeJsonRequest({ email: 'x@x.com' }) as any);
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toBeTruthy();
@@ -67,25 +84,25 @@ describe('POST /api/auth/register', () => {
 
   it('rejects invalid email with 400', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(makeJsonRequest({ ...VALID_USER, email: 'not-an-email' }) as any);
+    const res = await POST(makeJsonRequest({ ...VALID_USER, email: 'not-an-email' }) as any);
     expect(res.status).toBe(400);
   });
 
   it('rejects weak password with 400', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(makeJsonRequest({ ...VALID_USER, password: 'weakpass' }) as any);
+    const res = await POST(makeJsonRequest({ ...VALID_USER, password: 'weakpass' }) as any);
     expect(res.status).toBe(400);
   });
 
   it('rejects non-Indian phone number with 400', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(makeJsonRequest({ ...VALID_USER, phone: '1234567890' }) as any);
+    const res = await POST(makeJsonRequest({ ...VALID_USER, phone: '1234567890' }) as any);
     expect(res.status).toBe(400);
   });
 
   it('rejects invalid role with 400', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(makeJsonRequest({ ...VALID_USER, role: 'super_admin' }) as any);
+    const res = await POST(makeJsonRequest({ ...VALID_USER, role: 'super_admin' }) as any);
     expect(res.status).toBe(400);
   });
 });
@@ -94,14 +111,14 @@ describe('POST /api/auth/register', () => {
 describe('POST /api/auth/login', () => {
   it('rejects missing credentials with 400', async () => {
     const POST = await getLoginHandler();
-    const res  = await POST(makeJsonRequest({}) as any);
+    const res = await POST(makeJsonRequest({}) as any);
     expect(res.status).toBe(400);
   });
 
   it('rejects non-existent user with 401', async () => {
     const POST = await getLoginHandler();
-    const res  = await POST(
-      makeJsonRequest({ email: 'nobody@example.com', password: 'Test@1234' }) as any,
+    const res = await POST(
+      makeJsonRequest({ email: 'nobody@example.com', password: 'Test@1234' }) as any
     );
     // 401 or 404 — never expose whether email exists (account enumeration)
     expect([401, 404]).toContain(res.status);
@@ -109,8 +126,8 @@ describe('POST /api/auth/login', () => {
 
   it('does not expose stack traces in error responses', async () => {
     const POST = await getLoginHandler();
-    const res  = await POST(
-      makeJsonRequest({ email: 'test@example.com', password: 'wrong' }) as any,
+    const res = await POST(
+      makeJsonRequest({ email: 'test@example.com', password: 'wrong' }) as any
     );
     const body = await res.json();
     // Must not contain stack trace indicators
@@ -122,10 +139,14 @@ describe('POST /api/auth/login', () => {
 // ─── IDOR (access control) ───────────────────────────────────────────────────
 describe('Access control — IDOR prevention', () => {
   it('GET /api/events returns 401 without auth token', async () => {
-    const {middleware}=await import('@/middleware')
-    const {NextRequest}=await import('next/server')
-    const result=await middleware(new NextRequest('http://localhost/api/events',{headers:{'x-user-id':'untrusted','x-user-role':'host'}}))
-    expect(result.status).toBe(401)
+    const { proxy } = await import('@/proxy');
+    const { NextRequest } = await import('next/server');
+    const result = await proxy(
+      new NextRequest('http://localhost/api/events', {
+        headers: { 'x-user-id': 'untrusted', 'x-user-role': 'host' },
+      })
+    );
+    expect(result.status).toBe(401);
   });
 });
 
@@ -133,28 +154,28 @@ describe('Access control — IDOR prevention', () => {
 describe('Input validation', () => {
   it('register schema rejects XSS in fullName', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(
+    const res = await POST(
       makeJsonRequest({
         fullName: '<script>alert(1)</script>',
         email: 'hacker@example.com',
         phone: '9876543210',
         password: 'Test@1234',
         role: 'host',
-      }) as any,
+      }) as any
     );
     expect(res.status).toBe(400);
   });
 
   it('register schema rejects SQL injection in email', async () => {
     const POST = await getRegisterHandler();
-    const res  = await POST(
+    const res = await POST(
       makeJsonRequest({
         fullName: 'Test User',
         email: "'; DROP TABLE users; --",
         phone: '9876543210',
         password: 'Test@1234',
         role: 'host',
-      }) as any,
+      }) as any
     );
     expect(res.status).toBe(400);
   });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
-import { db, users, auditLogs } from '@/lib/db';
+import { and, eq, ne } from 'drizzle-orm';
+import { db, users, auditLogs, userSessions } from '@/lib/db';
 import { cookies } from 'next/headers';
 import { verifyAccessToken } from '@/lib/auth/jwt';
 import { ChangePasswordSchema } from '@/lib/validators/auth.schema';
@@ -12,18 +12,24 @@ export async function POST(req: NextRequest) {
   if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   let user;
-  try { user = await verifyAccessToken(token); }
-  catch { return NextResponse.json({ error: 'Unauthorized' }, { status: 401 }); }
+  try {
+    user = await verifyAccessToken(token);
+  } catch {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
 
   let body: unknown;
-  try { body = await req.json(); }
-  catch { return NextResponse.json({ error: 'Invalid request body' }, { status: 400 }); }
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
 
   const parsed = ChangePasswordSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
-      { status: 422 },
+      { status: 422 }
     );
   }
 
@@ -46,19 +52,26 @@ export async function POST(req: NextRequest) {
 
   const newHash = await bcrypt.hash(newPassword, 12);
 
-  await db
-    .update(users)
-    .set({ passwordHash: newHash, updatedAt: new Date() })
-    .where(eq(users.id, user.sub));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ passwordHash: newHash, updatedAt: new Date() })
+      .where(eq(users.id, user.sub));
 
-  await db.insert(auditLogs).values({
-    userId:       user.sub,
-    action:       'auth.change_password',
-    resourceType: 'user',
-    resourceId:   user.sub,
-    success:      true,
-    metadata:     {},
+    await tx
+      .update(userSessions)
+      .set({ isValid: false })
+      .where(
+        and(eq(userSessions.userId, user.sub), user.sid ? ne(userSessions.id, user.sid) : undefined)
+      );
+    await tx.insert(auditLogs).values({
+      userId: user.sub,
+      action: 'auth.change_password',
+      resourceType: 'user',
+      resourceId: user.sub,
+      success: true,
+      metadata: {},
+    });
   });
-
   return NextResponse.json({ success: true, message: 'Password updated successfully' });
 }

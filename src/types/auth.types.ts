@@ -23,6 +23,7 @@ export interface JWTPayload {
   sub: string;
   email: string;
   role: UserRole;
+  sid?: string;
   jti: string;
   iat: number;
   exp: number;
@@ -33,16 +34,8 @@ export interface LoginInput {
   password: string;
 }
 
-export interface RegisterInput {
-  name: string;
-  email: string;
-  phone: string;
-  password: string;
-  role: Extract<UserRole, 'host' | 'vendor'>;
-}
-
+export type { RegisterInput } from '@/lib/validators/auth.schema';
 export interface AuthResponse {
   user: User;
-  accessToken: string;
-  refreshToken: string;
+  csrfToken: string;
 }

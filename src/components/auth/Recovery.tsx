@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
+import { SiteLink as Link } from '@/components/layout/SiteLink';
 export default function Recovery({ reset = false }: { reset?: boolean }) {
   const [message, set] = useState(''),
     [busy, wait] = useState(false),

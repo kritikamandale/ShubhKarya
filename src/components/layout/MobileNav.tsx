@@ -44,7 +44,7 @@ export function MobileNav() {
   const nav = navForRole(user?.role, pathname);
 
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--card-bg)] border-t border-[var(--border-gold)] safe-area-inset-bottom">
+    <nav className="lg:hidden shrink-0 z-40 bg-[var(--card-bg)] border-t border-[var(--border-gold)] safe-area-inset-bottom">
       <div className="flex items-center justify-around px-2 py-1">
         {nav.map((item) => {
           const Icon   = item.icon;

@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import {useMotionPreference} from '@/hooks/useMotionPreference'
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { Lotus } from '@/components/layout/Brand';
 import { cn } from '@/lib/utils/cn';
@@ -169,7 +170,7 @@ function JourneyStationCard({
   isActive: boolean;
   onFocus: () => void;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useMotionPreference();
 
   return (
     <motion.article
@@ -231,7 +232,7 @@ function JourneyStationCard({
 
 export function HowItWorks() {
   const sectionRef = useRef<HTMLElement>(null);
-  const reduced = useReducedMotion();
+  const reduced = useMotionPreference();
   const [hoveredIdx, setHoveredIdx] = useState<number>(0);
 
   const { scrollYProgress } = useScroll({

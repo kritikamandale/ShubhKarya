@@ -2,10 +2,14 @@ import { SignJWT, jwtVerify } from 'jose';
 import { nanoid } from 'nanoid';
 import type { JWTPayload, UserRole } from '@/types/auth.types';
 
-const accessSecret  = new TextEncoder().encode(process.env.JWT_SECRET!);
-const refreshSecret = new TextEncoder().encode(process.env.JWT_REFRESH_SECRET!);
-
+function secret(kind: 'access' | 'refresh') {
+  const value = kind === 'access' ? process.env.JWT_SECRET : process.env.JWT_REFRESH_SECRET;
+  if (!value || process.env.JWT_SECRET === process.env.JWT_REFRESH_SECRET)
+    throw new Error('Distinct JWT signing keys are required');
+  return new TextEncoder().encode(value);
+}
 export interface TokenPayloadInput {
+  sid?: string;
   sub: string;
   email: string;
   role: UserRole;
@@ -16,7 +20,7 @@ export async function signAccessToken(payload: TokenPayloadInput): Promise<strin
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(process.env.JWT_ACCESS_EXPIRY ?? '15m')
-    .sign(accessSecret);
+    .sign(secret('access'));
 }
 
 export async function signRefreshToken(payload: TokenPayloadInput): Promise<string> {
@@ -24,16 +28,16 @@ export async function signRefreshToken(payload: TokenPayloadInput): Promise<stri
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(process.env.JWT_REFRESH_EXPIRY ?? '7d')
-    .sign(refreshSecret);
+    .sign(secret('refresh'));
 }
 
 export async function verifyAccessToken(token: string): Promise<JWTPayload> {
-  const { payload } = await jwtVerify(token, accessSecret);
+  const { payload } = await jwtVerify(token, secret('access'), { algorithms: ['HS256'] });
   return payload as unknown as JWTPayload;
 }
 
 export async function verifyRefreshToken(token: string): Promise<JWTPayload> {
-  const { payload } = await jwtVerify(token, refreshSecret);
+  const { payload } = await jwtVerify(token, secret('refresh'), { algorithms: ['HS256'] });
   return payload as unknown as JWTPayload;
 }
 

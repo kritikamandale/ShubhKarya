@@ -1,5 +1,6 @@
 'use client';
-import Link from 'next/link';
+import { links } from './navigation';
+import { SiteLink as Link } from './SiteLink';
 import { Menu, X, Ticket, ArrowUpRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -9,7 +10,7 @@ export function Lotus() {
       aria-hidden
       width="44"
       height="40"
-      viewBox="-50 -44 100 90"
+      viewBox="-60 -50 120 108"
       fill="none"
       stroke="currentColor"
       strokeWidth="3.2"
@@ -30,22 +31,29 @@ export function Logo() {
     </Link>
   );
 }
-export const links = [
-  ['Home', '/'],
-  ['Explore Occasions', '/#occasions'],
-  ['Find Vendors', '/vendors'],
-  ['How It Works', '/#how'],
-  ['About Us', '/about'],
-];
 export function PublicNavbar() {
   const [open, toggle] = useState(false),
     [raised, raise] = useState(false),
     path = usePathname();
   useEffect(() => {
-    const scroll = () => raise(scrollY > 20);
+    const viewport = window.visualViewport;
+    const scroll = () => {
+      raise(scrollY > 20);
+      // Some mobile browsers pan the visual viewport inside the layout viewport.
+      // Keep the header visible at normal scale without following pinch zoom.
+      const offset = viewport?.scale === 1 ? viewport.offsetTop : 0;
+      document.documentElement.style.setProperty('--viewport-top', offset + 'px');
+    };
     scroll();
-    addEventListener('scroll', scroll);
-    return () => removeEventListener('scroll', scroll);
+    addEventListener('scroll', scroll, { passive: true });
+    viewport?.addEventListener('scroll', scroll);
+    viewport?.addEventListener('resize', scroll);
+    return () => {
+      removeEventListener('scroll', scroll);
+      viewport?.removeEventListener('scroll', scroll);
+      viewport?.removeEventListener('resize', scroll);
+      document.documentElement.style.removeProperty('--viewport-top');
+    };
   }, []);
   return (
     <header

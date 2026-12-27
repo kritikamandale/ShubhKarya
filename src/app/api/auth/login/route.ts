@@ -1,3 +1,4 @@
+import { clientIP } from '@/lib/auth/request';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
   const limited = limiter(request);
   if (limited) return limited;
 
-  const ip        = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  const ip = clientIP(request);
   const userAgent = request.headers.get('user-agent') ?? undefined;
 
   let body: unknown;
@@ -38,15 +39,11 @@ export async function POST(request: NextRequest) {
   const { email, password } = parsed.data;
   const cleanEmail = email.trim().toLowerCase();
 
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, cleanEmail))
-    .limit(1);
+  const [user] = await db.select().from(users).where(eq(users.email, cleanEmail)).limit(1);
 
   // Account doesn't exist — return same error, constant-time-safe by doing a dummy compare
   if (!user) {
-    await bcrypt.compare(password, '$2b$12$invalidhashpaddingtoconsumetime00000000000000000000000');
+    await bcrypt.compare(password, '$2b$12$f56aXDNtgO/WUjqKQ7UurOYoxZbki/Mlmsx.dgfZgmEDperqrmLoq');
     await writeAuditLog(null, ip, userAgent, false, 'user not found');
     return NextResponse.json({ error: INVALID_CREDS }, { status: 401 });
   }
@@ -72,7 +69,7 @@ export async function POST(request: NextRequest) {
 
   if (!passwordValid) {
     const newAttempts = (user.failedLoginAttempts ?? 0) + 1;
-    const shouldLock  = newAttempts >= LOCK_THRESHOLD;
+    const shouldLock = newAttempts >= LOCK_THRESHOLD;
 
     await db
       .update(users)
@@ -90,20 +87,17 @@ export async function POST(request: NextRequest) {
   // --- Login successful ---
 
   const [{ accessToken, refreshToken }] = await Promise.all([
-    createSession(
-      user.id,
-      user.role as UserRole,
-      user.email,
-      { userAgent, platform: 'web' },
-      ip
-    ),
-    db.update(users).set({
-      failedLoginAttempts: 0,
-      lockedUntil:         null,
-      lastLoginAt:         new Date(),
-      lastLoginIp:         ip,
-      updatedAt:           new Date(),
-    }).where(eq(users.id, user.id)),
+    createSession(user.id, user.role as UserRole, user.email, { userAgent, platform: 'web' }, ip),
+    db
+      .update(users)
+      .set({
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+        lastLoginIp: ip,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.id)),
   ]);
 
   await setSessionCookies(accessToken, refreshToken);
@@ -115,14 +109,14 @@ export async function POST(request: NextRequest) {
   await writeAuditLog(user.id, ip, userAgent, true);
 
   const publicUser = {
-    id:         user.id,
-    email:      user.email,
-    name:       user.fullName,
-    role:       user.role,
-    avatar:     user.avatarUrl,
+    id: user.id,
+    email: user.email,
+    name: user.fullName,
+    role: user.role,
+    avatar: user.avatarUrl,
     isVerified: user.isEmailVerified,
-    createdAt:  user.createdAt,
-    updatedAt:  user.updatedAt,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
   };
 
   return NextResponse.json({ success: true, user: publicUser, csrfToken });
@@ -130,20 +124,20 @@ export async function POST(request: NextRequest) {
 
 async function writeAuditLog(
   userId: string | null,
-  ip: string,
+  ip: string | undefined,
   userAgent: string | undefined,
   success: boolean,
   errorMessage?: string
 ) {
   await db.insert(auditLogs).values({
-    userId:       userId ?? undefined,
-    action:       'user.login',
+    userId: userId ?? undefined,
+    action: 'user.login',
     resourceType: 'user',
-    resourceId:   userId ?? undefined,
-    ipAddress:    ip,
+    resourceId: userId ?? undefined,
+    ipAddress: ip,
     userAgent,
     success,
     errorMessage,
-    metadata:     {},
+    metadata: {},
   });
 }

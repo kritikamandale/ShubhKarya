@@ -13,5 +13,10 @@ export async function GET(request: NextRequest) {
 
   // Exchange code for session via Supabase SSR helper or your auth provider.
   // For now we redirect — wire in your provider's token exchange here.
-  return NextResponse.redirect(new URL(next, request.url));
+  return NextResponse.redirect(
+    new URL(
+      ['/host/dashboard', '/vendor/dashboard', '/admin/dashboard'].includes(next) ? next : '/login',
+      request.url
+    )
+  );
 }

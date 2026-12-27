@@ -1,3 +1,4 @@
+import { clientIP } from '@/lib/auth/request';
 import { NextRequest, NextResponse } from 'next/server';
 import { nanoid } from 'nanoid';
 import {
@@ -12,7 +13,7 @@ import { db, users, auditLogs } from '@/lib/db';
 import { eq } from 'drizzle-orm';
 
 export async function POST(request: NextRequest) {
-  const ip        = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  const ip = clientIP(request);
   const userAgent = request.headers.get('user-agent') ?? undefined;
 
   const rawRefreshToken = await getRawRefreshToken();
@@ -44,14 +45,14 @@ export async function POST(request: NextRequest) {
   if (payload?.sub) {
     const [user] = await db
       .select({
-        id:         users.id,
-        email:      users.email,
-        fullName:   users.fullName,
-        role:       users.role,
-        avatarUrl:  users.avatarUrl,
+        id: users.id,
+        email: users.email,
+        fullName: users.fullName,
+        role: users.role,
+        avatarUrl: users.avatarUrl,
         isEmailVerified: users.isEmailVerified,
-        createdAt:  users.createdAt,
-        updatedAt:  users.updatedAt,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
       })
       .from(users)
       .where(eq(users.id, payload.sub))
@@ -59,24 +60,24 @@ export async function POST(request: NextRequest) {
 
     if (user) {
       publicUser = {
-        id:         user.id,
-        email:      user.email,
-        name:       user.fullName,
-        role:       user.role,
-        avatar:     user.avatarUrl,
+        id: user.id,
+        email: user.email,
+        name: user.fullName,
+        role: user.role,
+        avatar: user.avatarUrl,
         isVerified: user.isEmailVerified,
-        createdAt:  user.createdAt,
-        updatedAt:  user.updatedAt,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
       };
 
       await db.insert(auditLogs).values({
-        userId:       user.id,
-        action:       'token.refresh',
+        userId: user.id,
+        action: 'token.refresh',
         resourceType: 'session',
-        ipAddress:    ip,
+        ipAddress: ip,
         userAgent,
-        success:      true,
-        metadata:     {},
+        success: true,
+        metadata: {},
       });
     }
   }

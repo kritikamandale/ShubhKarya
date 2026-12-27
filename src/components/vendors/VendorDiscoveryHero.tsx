@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import { CalendarDays, MapPin, Search, Sparkles, Tag, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import {useMotionPreference} from '@/hooks/useMotionPreference'
+import { motion } from 'framer-motion';
 import { DISCOVERY_CATEGORIES } from '@/lib/constants/vendorCategories';
 import { TIER1_CITIES, TIER2_CITIES } from '@/lib/constants/indianCities';
 import { occasions } from '@/lib/constants/occasions';
@@ -41,7 +42,7 @@ export function VendorDiscoveryHero({
   onClearDate,
   onSubmitSearch,
 }: VendorDiscoveryHeroProps) {
-  const reduced = useReducedMotion();
+  const reduced = useMotionPreference();
   const occasionMeta = occasions.find((o) => o.key === occasion);
 
   return (
