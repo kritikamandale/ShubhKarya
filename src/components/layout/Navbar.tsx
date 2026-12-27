@@ -145,7 +145,7 @@ export function DashboardNavbar({ onMenuOpen }: NavbarProps) {
     .join('')
     .toUpperCase() ?? '?';
 
-  const settingsHref = user?.role === 'super_admin' ? '/admin/dashboard' : '/host/settings';
+  const settingsHref = user?.role === 'super_admin' ? '/admin/dashboard' : user?.role==='vendor'?'/vendor/settings':'/host/settings';
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-[var(--border-gold)] bg-[var(--card-bg)]">
@@ -158,7 +158,7 @@ export function DashboardNavbar({ onMenuOpen }: NavbarProps) {
             aria-label="Open navigation"
           >
             <Menu className="h-5 w-5 text-[var(--foreground)]" />
-          </button>
+          </button><Link className="text-sm font-semibold text-[#5C0A38]" href="/track-event">Track Event</Link>
         </div>
 
         {/* Right: notifications + user menu */}
@@ -226,54 +226,4 @@ export function DashboardNavbar({ onMenuOpen }: NavbarProps) {
 
 // ─── Public marketing navbar ───────────────────────────────────────────────────
 
-export function PublicNavbar() {
-  return (
-    <nav className="sticky top-0 z-40 border-b border-[rgba(201,147,58,0.2)] bg-[rgba(255,248,231,0.85)] backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
-              <ellipse key={i} cx="16" cy="8" rx="3" ry="8"
-                fill={i % 2 === 0 ? '#C9933A' : '#E8C06B'}
-                transform={`rotate(${deg} 16 16)`} />
-            ))}
-            <circle cx="16" cy="16" r="4" fill="#E8C06B" />
-          </svg>
-          <span className="font-cinzel text-lg font-bold gold-text-spec">Milap</span>
-        </Link>
-
-        <div className="hidden md:flex items-center gap-6">
-          {[
-            { label: 'Home',    href: '/' },
-            { label: 'Vendors', href: '/vendors' },
-            { label: 'Pricing', href: '/pricing' },
-            { label: 'About',   href: '/about' },
-          ].map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className="text-small text-[var(--pichwai-mid-brown)] hover:text-[var(--pichwai-gold-deep)] font-medium transition-colors"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            href="/login"
-            className="text-small font-medium text-[var(--pichwai-mid-brown)] hover:text-[var(--pichwai-gold-deep)] transition-colors hidden sm:block"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/register"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-[var(--radius-md)] text-sm font-semibold bg-gradient-to-r from-[#C9933A] to-[#E8C06B] text-[#3E2000] hover:from-[#B8860B] hover:to-[#C9933A] shadow-sm transition-all active:scale-[0.97]"
-          >
-            Start Free
-          </Link>
-        </div>
-      </div>
-    </nav>
-  );
-}
+export {PublicNavbar} from './Brand'

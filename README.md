@@ -1,27 +1,18 @@
-# Milap
+# ShubhKarya
 
-Milap is a premium, AI-powered event hosting and vendor management platform designed for luxury and elegance. Built with Next.js and styled with a bespoke dark maroon glassmorphism theme inspired by traditional Pichwai art, Milap connects users with top-tier verified vendors across India for weddings, corporate events, and grand celebrations.
+ShubhKarya helps families plan Indian celebrations, manage invitations and budgets, and coordinate vendors. Each event receives a permanent Event Pass. Public tracking exposes only fixed milestones and event status.
 
-## Features
+## Architecture
 
-- **Luxurious User Interface:** Immersive dark glassmorphism design with gold accents and intricate Indian floral (Pichwai) motifs.
-- **Vendor Discovery:** Browse a curated list of verified photographers, decorators, caterers, and more.
-- **Advanced Filtering:** Filter vendors by category, city, price range, and minimum ratings with instant visual feedback.
-- **AI-Powered Assistance:** Integrated Groq AI assistant to help hosts plan their events, suggest vendors, and manage budgets seamlessly.
-- **Secure Authentication:** Complete authentication flow for hosts, vendors, and administrators.
-- **Dashboard & Analytics:** Dedicated dashboards for hosts to track their timelines and for admins to monitor platform analytics.
-- **Responsive Design:** A fully responsive web app that delivers a premium experience on both desktop and mobile devices.
+Next.js 16 App Router, React 19, TypeScript, Tailwind 4, Framer Motion, SWR, PostgreSQL and Drizzle. The interface pairs Playfair Display with Poppins, ivory reading surfaces, a maroon wordmark and Pichwai gold ornament.
 
-## Technology Stack
+## Database and configuration
 
-- **Frontend:** Next.js 15 (App Router), React, TypeScript
-- **Styling:** Tailwind CSS (Custom Dark Glassmorphism Theme)
-- **Animations:** Framer Motion
-- **Icons:** Lucide React
-- **Data Fetching:** SWR
-- **AI Integration:** Groq API
-- **Backend/Database:** Next.js API Routes, Prisma / Firebase (configured per environment)
-- **Deployment ready**
+Use a private development database. A fresh Supabase database needs migrations 001, 002 and 003 in order. Existing installations with 001 already applied need only 002 and 003. Apply them before starting this version. Migration 001 uses Supabase auth functions. Do not rely on schema push to install the Event ID trigger.
+
+Set DATABASE_URL, distinct JWT_SECRET and JWT_REFRESH_SECRET, ENCRYPTION_KEY and NEXT_PUBLIC_APP_URL. Configure REDIS_URL for shared limits and caching. Resend needs RESEND_API_KEY and RESEND_FROM_EMAIL. Cloudinary, Razorpay, Groq, Pinecone, Firebase and Twilio require their respective provider settings for live use.
+
+See [the audit](docs/SHUBHKARYA_UI_UX_AUDIT.md) and [implementation notes](docs/SHUBHKARYA_DELIVERY.md).
 
 ## Getting Started
 

@@ -6,8 +6,9 @@ const config: Config = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
 
   // TypeScript transformation via ts-jest or Next.js SWC
+  transformIgnorePatterns: ['node_modules[\\\\/](?!(nanoid|jose|@exodus|parse5|entities|@asamuzakjp|@csstools|lru-cache|css-tree)[\\\\/])'],
   transform: {
-    '^.+\\.(t|j)sx?$': ['@swc/jest', {}],
+    '^.+\\.(t|m?j)sx?$': ['@swc/jest', {}],
   },
 
   moduleNameMapper: {

@@ -1,5 +1,6 @@
 'use client';
 
+import {Logo} from './Brand'
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -62,17 +63,7 @@ export function Sidebar({ onClose, isOpen }: SidebarProps) {
     >
       {/* Brand header */}
       <div className="flex items-center justify-between h-16 px-5 border-b border-[var(--border-gold)] shrink-0">
-        <Link href="/" className="flex items-center gap-2">
-          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
-              <ellipse key={i} cx="16" cy="8" rx="3" ry="8"
-                fill={i % 2 === 0 ? '#C9933A' : '#E8C06B'}
-                transform={`rotate(${deg} 16 16)`} />
-            ))}
-            <circle cx="16" cy="16" r="4" fill="#E8C06B" />
-          </svg>
-          <span className="font-cinzel text-base font-bold gold-text-spec">Milap</span>
-        </Link>
+        <Logo/>
         {onClose && (
           <button onClick={onClose} className="lg:hidden p-1 rounded hover:bg-[var(--muted)] transition-colors" aria-label="Close sidebar">
             <X className="h-4 w-4" />

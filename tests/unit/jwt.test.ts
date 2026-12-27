@@ -1,3 +1,4 @@
+import {SignJWT} from 'jose'
 import { describe, it, expect, beforeAll } from '@jest/globals';
 import {
   signAccessToken,
@@ -45,11 +46,7 @@ describe('JWT — signAccessToken / verifyAccessToken', () => {
   });
 
   it('rejects a token signed with the wrong secret', async () => {
-    // Save and override the secret
-    const original = process.env.JWT_SECRET;
-    process.env.JWT_SECRET = 'wrong-secret-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
-    const badToken = await signAccessToken(PAYLOAD);
-    process.env.JWT_SECRET = original;
+    const badToken=await new SignJWT({...PAYLOAD}).setProtectedHeader({alg:'HS256'}).sign(new TextEncoder().encode('different-test-secret-00000000000000000'))
     await expect(verifyAccessToken(badToken)).rejects.toThrow();
   });
 });

@@ -6,30 +6,27 @@ const accessSecret = new TextEncoder().encode(process.env.JWT_SECRET ?? '');
 
 // ─── Route maps ───────────────────────────────────────────────────────────────
 const ROLE_PREFIXES: Record<string, string> = {
-  '/host':   'host',
+  '/host': 'host',
   '/vendor': 'vendor',
-  '/admin':  'super_admin',
+  '/admin': 'super_admin',
 };
 
 // API routes that require authentication
 const PROTECTED_API_PREFIXES = [
+  '/api/admin',
   '/api/events',
   '/api/vendors',
   '/api/payments',
   '/api/ai',
   '/api/notifications',
   '/api/upload',
-  '/api/invite',
 ];
 
 // API routes that are always public
-const PUBLIC_API_PREFIXES = [
-  '/api/auth',
-  '/api/health',
-];
+const PUBLIC_API_PREFIXES = ['/api/auth', '/api/health'];
 
 // Public page routes (exact match or prefix)
-const PUBLIC_PAGES = new Set(['/', '/about', '/pricing']);
+const PUBLIC_PAGES = new Set(['/', '/track-event', '/about', '/pricing']);
 const PUBLIC_PREFIXES = ['/vendors', '/invite/', '/checkin/'];
 
 // Auth pages (redirect authenticated users away)
@@ -88,6 +85,16 @@ function hasRoleAccess(userRole: string, requiredRole: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  const identity = new Headers(request.headers);
+  for (const key of ['x-user-id', 'x-user-role', 'x-user-email']) identity.delete(key);
+  const forward = (actor?: JWTUser | null) => {
+    if (actor) {
+      identity.set('x-user-id', actor.sub);
+      identity.set('x-user-role', actor.role);
+      identity.set('x-user-email', actor.email);
+    }
+    return NextResponse.next({ request: { headers: identity } });
+  };
   const { pathname } = request.nextUrl;
 
   // Skip Next.js internals and static assets
@@ -111,26 +118,19 @@ export async function middleware(request: NextRequest) {
       if (quickUser && isAuthPage(pathname)) {
         const dashboardMap: Record<string, string> = {
           super_admin: '/admin/dashboard',
-          host:        '/host/dashboard',
-          vendor:      '/vendor/dashboard',
-          guest:       '/',
+          host: '/host/dashboard',
+          vendor: '/vendor/dashboard',
+          guest: '/',
         };
-        return NextResponse.redirect(
-          new URL(dashboardMap[quickUser.role] ?? '/', request.url)
-        );
+        return NextResponse.redirect(new URL(dashboardMap[quickUser.role] ?? '/', request.url));
       }
-      if (quickUser) {
-        const response = NextResponse.next();
-        response.headers.set('x-user-id',    quickUser.sub);
-        response.headers.set('x-user-role',  quickUser.role);
-        response.headers.set('x-user-email', quickUser.email);
-        return response;
-      }
+      if (quickUser) return forward(quickUser);
     }
-    return NextResponse.next();
+    return forward();
   }
-
-  const accessToken    = request.cookies.get('milap_session')?.value ?? null;
+  if (pathname === '/api/auth/refresh' || pathname === '/api/track-event') return forward();
+  let refreshed: string[] = [];
+  const accessToken = request.cookies.get('milap_session')?.value ?? null;
   const rawRefreshToken = request.cookies.get('milap_refresh')?.value ?? null;
 
   // ── 1. Try to verify access token ──────────────────────────────────────────
@@ -141,12 +141,12 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── 2. Silent refresh — access token expired but refresh token exists ───────
-  if (!user && rawRefreshToken) {
+  if (!user && rawRefreshToken && !isPublicApi(pathname)) {
     const refreshUrl = new URL('/api/auth/refresh', request.url);
     let refreshRes: Response | null = null;
     try {
       refreshRes = await fetch(refreshUrl.toString(), {
-        method:  'POST',
+        method: 'POST',
         headers: { cookie: request.headers.get('cookie') ?? '' },
       });
     } catch (e) {
@@ -155,11 +155,9 @@ export async function middleware(request: NextRequest) {
 
     if (refreshRes && refreshRes.ok) {
       // Build the response and copy the Set-Cookie headers from the refresh call
-      const response = NextResponse.next();
+
       const setCookies = refreshRes.headers.getSetCookie?.() ?? [];
-      for (const cookie of setCookies) {
-        response.headers.append('Set-Cookie', cookie);
-      }
+      refreshed = setCookies;
 
       // Re-read the new access token from Set-Cookie to attach user headers
       const newAccessCookie = setCookies
@@ -171,36 +169,31 @@ export async function middleware(request: NextRequest) {
         user = await extractUser(newAccessCookie);
       }
 
-      if (user) {
-        response.headers.set('x-user-id',    user.sub);
-        response.headers.set('x-user-role',  user.role);
-        response.headers.set('x-user-email', user.email);
+      if (user && newAccessCookie) {
+        request.cookies.set('milap_session', newAccessCookie);
+        identity.set('cookie', request.cookies.toString());
       }
-
-      if (isSensitiveRoute(pathname)) {
-        response.headers.set('x-audit-route', pathname);
-      }
-
-      return response;
     }
-
-    // Refresh also failed — clear stale cookies
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('returnUrl', pathname);
-    const redirectRes = NextResponse.redirect(loginUrl);
-    redirectRes.cookies.delete('milap_session');
-    redirectRes.cookies.delete('milap_refresh');
-    return redirectRes;
+    if (!user) {
+      // Refresh also failed — clear stale cookies
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('returnUrl', pathname + request.nextUrl.search);
+      const redirectRes = NextResponse.redirect(loginUrl);
+      redirectRes.cookies.delete('milap_session');
+      redirectRes.cookies.delete('milap_refresh');
+      return redirectRes;
+    }
   }
 
   // ── 3. Public API routes — always allow ─────────────────────────────────────
   if (pathname.startsWith('/api/') && isPublicApi(pathname)) {
-    return NextResponse.next();
+    return forward(user);
   }
 
   // ── 4. Protected API routes — require valid session ─────────────────────────
   if (pathname.startsWith('/api/') && isProtectedApi(pathname)) {
-    const isPublicVendorGet = request.method === 'GET' && 
+    const isPublicVendorGet =
+      request.method === 'GET' &&
       (pathname === '/api/vendors' || /^\/api\/vendors\/[^\/]+(\/reviews)?$/.test(pathname));
 
     if (!user && !isPublicVendorGet) {
@@ -214,30 +207,25 @@ export async function middleware(request: NextRequest) {
   if (requiredRole !== null) {
     if (!user) {
       const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('returnUrl', pathname);
+      loginUrl.searchParams.set('returnUrl', pathname + request.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
 
     if (!hasRoleAccess(user.role, requiredRole)) {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
+      return NextResponse.redirect(new URL('/', request.url));
     }
   }
 
   // ── 8. Any other unauthenticated request to a non-public path ───────────────
   if (!user && !isPublicPage(pathname) && !pathname.startsWith('/api/')) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('returnUrl', pathname);
+    loginUrl.searchParams.set('returnUrl', pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
   // ── 9. Attach user context to request headers ────────────────────────────────
-  const response = NextResponse.next();
-
-  if (user) {
-    response.headers.set('x-user-id',    user.sub);
-    response.headers.set('x-user-role',  user.role);
-    response.headers.set('x-user-email', user.email);
-  }
+  const response = forward(user);
+  for (const cookie of refreshed) response.headers.append('Set-Cookie', cookie);
 
   if (isSensitiveRoute(pathname)) {
     response.headers.set('x-audit-route', pathname);
@@ -247,7 +235,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icons|images|sw.js|manifest.json).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|images|sw.js|manifest.json).*)'],
 };

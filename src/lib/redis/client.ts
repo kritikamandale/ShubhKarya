@@ -6,14 +6,16 @@ export const redis =
   globalForRedis.redis ??
   new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
     maxRetriesPerRequest: 3,
-    retryStrategy: (times) => Math.min(times * 50, 2000),
+    retryStrategy: (times) => !process.env.REDIS_URL ? null : Math.min(times * 50, 2000),
     lazyConnect: true,
   });
 
+redis.on('error',()=>{ /* Cache callers handle connection failures. */ })
 if (process.env.NODE_ENV !== 'production') globalForRedis.redis = redis;
 
 export async function cacheGet<T>(key: string): Promise<T | null> {
   try {
+    if(!process.env.REDIS_URL)return null;
     const raw = await redis.get(key);
     if (!raw) return null;
     return JSON.parse(raw) as T;
@@ -28,6 +30,7 @@ export async function cacheSet(
   ttlSeconds = 300,
 ): Promise<void> {
   try {
+    if(!process.env.REDIS_URL)return;
     await redis.set(key, JSON.stringify(value), 'EX', ttlSeconds);
   } catch {
     // Redis unavailable — degrade gracefully
@@ -47,5 +50,5 @@ export function vendorCacheKey(query: Record<string, unknown>): string {
     .sort()
     .map((k) => `${k}=${query[k] ?? ''}`)
     .join('&');
-  return `vendors:${Buffer.from(sorted).toString('base64url').slice(0, 64)}`;
+  return `vendors:${Buffer.from(sorted).toString('base64url')}`;
 }

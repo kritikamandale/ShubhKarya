@@ -5,7 +5,7 @@ import { buildEventReminderHtml }       from './templates/EventReminderEmail';
 import { buildRSVPConfirmationHtml }    from './templates/RSVPConfirmationEmail';
 import { buildVendorWelcomeHtml }       from './templates/VendorWelcomeEmail';
 
-const FROM   = process.env.RESEND_FROM_EMAIL ?? 'noreply@eventnest.in';
+const FROM   = process.env.RESEND_FROM_EMAIL ?? 'ShubhKarya <onboarding@resend.dev>';
 
 function getResend(): Resend {
   const key = process.env.RESEND_API_KEY;
@@ -32,7 +32,7 @@ export async function sendBookingConfirmationEmail(
   await getResend().emails.send({
     from:    FROM,
     to:      params.to,
-    subject: `Booking Confirmed — ${params.bookingRef} | Milap`,
+    subject: `Booking Confirmed — ${params.bookingRef} | ShubhKarya`,
     html:    buildBookingConfirmationHtml(params),
   });
 }
@@ -54,7 +54,7 @@ export async function sendPaymentReceiptEmail(
   await getResend().emails.send({
     from:    FROM,
     to:      params.to,
-    subject: `Payment Receipt — ${params.bookingRef} | Milap`,
+    subject: `Payment Receipt — ${params.bookingRef} | ShubhKarya`,
     html:    buildPaymentReceiptHtml(params),
   });
 }
@@ -78,7 +78,7 @@ export async function sendEventReminderEmail(
   await getResend().emails.send({
     from:    FROM,
     to:      params.to,
-    subject: `Reminder: ${params.eventTitle} is Tomorrow! | Milap`,
+    subject: `Reminder: ${params.eventTitle} is Tomorrow! | ShubhKarya`,
     html:    buildEventReminderHtml(params),
   });
 }
@@ -100,7 +100,7 @@ export async function sendRSVPConfirmationEmail(
   await getResend().emails.send({
     from:    FROM,
     to:      params.to,
-    subject: `RSVP ${params.rsvpStatus === 'confirmed' ? 'Confirmed' : 'Received'} — ${params.eventTitle} | Milap`,
+    subject: `RSVP ${params.rsvpStatus === 'confirmed' ? 'Confirmed' : 'Received'} — ${params.eventTitle} | ShubhKarya`,
     html:    buildRSVPConfirmationHtml(params),
   });
 }
@@ -120,7 +120,7 @@ export async function sendVendorWelcomeEmail(
   await getResend().emails.send({
     from:    FROM,
     to:      params.to,
-    subject: `Welcome to Milap Vendor Marketplace, ${params.businessName}!`,
+    subject: `Welcome to ShubhKarya Vendor Marketplace, ${params.businessName}!`,
     html:    buildVendorWelcomeHtml(params),
   });
 }

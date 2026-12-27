@@ -1,3 +1,4 @@
+import {NextRequest} from 'next/server'
 /**
  * Integration tests for the auth API routes.
  * Requires DATABASE_URL and REDIS_URL env vars (set in jest.setup.ts or CI).
@@ -39,7 +40,7 @@ const getLoginHandler    = () => import('@/app/api/auth/login/route').then(m => 
 const getLogoutHandler   = () => import('@/app/api/auth/logout/route').then(m => m.POST);
 
 function makeJsonRequest(body: unknown, headers: Record<string, string> = {}) {
-  return new Request('http://localhost:3000/api/auth/register', {
+  return new NextRequest('http://localhost:3000/api/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '127.0.0.1', ...headers },
     body: JSON.stringify(body),
@@ -121,11 +122,10 @@ describe('POST /api/auth/login', () => {
 // ─── IDOR (access control) ───────────────────────────────────────────────────
 describe('Access control — IDOR prevention', () => {
   it('GET /api/events returns 401 without auth token', async () => {
-    const res = await fetch('http://localhost:3000/api/events', {
-      headers: { 'x-forwarded-for': '1.2.3.4' },
-    }).catch(() => ({ status: 401 } as Response));
-    // In CI without a running server, we expect the request to either fail or return 401
-    expect([401, 0]).toContain(res.status !== 200 ? res.status : 0);
+    const {middleware}=await import('@/middleware')
+    const {NextRequest}=await import('next/server')
+    const result=await middleware(new NextRequest('http://localhost/api/events',{headers:{'x-user-id':'untrusted','x-user-role':'host'}}))
+    expect(result.status).toBe(401)
   });
 });
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Clock, Plus, GripVertical, ChevronDown, ChevronUp } from 'lucide-react';
+import toast from 'react-hot-toast'
 import { cn } from '@/lib/utils/cn';
 
 interface TimelineItem {
@@ -77,19 +78,29 @@ export default function TimelinePage() {
       completed:   false,
       sortOrder:   items.length,
     };
-    // Optimistic update — in a real implementation you'd PATCH the event's timeline field
-    setItems((prev) => [...prev, newItem]);
+    if(!await save([...items,newItem]))return;
     setForm({ time: '', title: '', description: '', category: 'other' });
     setShowForm(false);
     setSaving(false);
   }
 
+  async function save(next:TimelineItem[]){
+    setSaving(true)
+    const timeline=next.map((item,sortOrder)=>({...item,sortOrder}))
+    try{
+      const res=await fetch('/api/events/'+eventId,{method:'PATCH',body:JSON.stringify({timeline})})
+      if(!res.ok)throw Error()
+      setItems(timeline)
+      return true
+    }catch{toast.error('Unable to save the timeline. Please retry.');return false}
+    finally{setSaving(false)}
+  }
   function moveItem(index: number, dir: -1 | 1) {
     const next = [...items];
     const swap = index + dir;
     if (swap < 0 || swap >= next.length) return;
     [next[index], next[swap]] = [next[swap], next[index]];
-    setItems(next);
+    if(!saving)void save(next);
   }
 
   if (loading) {

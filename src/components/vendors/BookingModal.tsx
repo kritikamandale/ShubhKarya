@@ -33,10 +33,10 @@ interface BookingModalProps {
 export function BookingModal({ vendorId, onClose, onSuccess }: BookingModalProps) {
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: eventsData } = useSWR<{ events: HostEvent[] }>('/api/events?role=host&limit=50', fetcher);
+  const { data: eventsData } = useSWR<{ events: HostEvent[] }>('/api/events?role=host&limit=50', fetcher, { shouldRetryOnError: false });
   const events = eventsData?.events ?? [];
 
-  const { data: vendorData } = useSWR(`/api/vendors/${vendorId}`, fetcher);
+  const { data: vendorData } = useSWR(`/api/vendors/${vendorId}`, fetcher, { shouldRetryOnError: false });
   const vendor = vendorData?.vendor;
 
   const {

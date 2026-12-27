@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: 'Validation failed', details: parsed.error.flatten().fieldErrors },
-        { status: 422 }
+        { status: 400 }
       );
     }
 
@@ -92,10 +92,9 @@ export async function POST(request: NextRequest) {
     const cause = err instanceof Error && (err as NodeJS.ErrnoException).cause
       ? String((err as NodeJS.ErrnoException).cause)
       : undefined;
-    const pg = (err as Record<string, unknown>)?.['detail'] ?? (err as Record<string, unknown>)?.['hint'] ?? undefined;
     console.error('[register] ERROR:', message, cause);
     return NextResponse.json(
-      { error: 'Registration failed', detail: message, cause, pg },
+      { error: 'Registration failed',  },
       { status: 500 }
     );
   }

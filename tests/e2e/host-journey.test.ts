@@ -7,14 +7,14 @@ async function registerAndLogin(page: Page, email: string, role: 'host' | 'vendo
   await page.getByLabel(/full name/i).fill('Test User');
   await page.getByLabel(/email/i).fill(email);
   await page.getByLabel(/phone/i).fill('9876543210');
-  await page.getByLabel(/password/i).fill('Milap@2025');
+  await page.getByLabel(/password/i).fill('ShubhKarya@2025');
   await page.getByRole('radio', { name: new RegExp(role, 'i') }).click();
   await page.getByRole('button', { name: /register/i }).click();
   // After registration redirect to dashboard or email verification page
   await page.waitForURL(/(dashboard|verify|login)/, { timeout: 10_000 });
 }
 
-async function login(page: Page, email: string, password = 'Milap@2025') {
+async function login(page: Page, email: string, password = 'ShubhKarya@2025') {
   await page.goto('/login');
   await page.getByLabel(/email/i).fill(email);
   await page.getByLabel(/password/i).fill(password);
@@ -24,18 +24,17 @@ async function login(page: Page, email: string, password = 'Milap@2025') {
 
 // ─── Journey 1: Host creates a wedding event ──────────────────────────────────
 test.describe('Host — Event Creation Journey', () => {
-  const HOST_EMAIL = `host-${Date.now()}@milap-test.com`;
+  const HOST_EMAIL = `host-${Date.now()}@example.test`;
 
   test('host can register and reach the dashboard', async ({ page }) => {
     await page.goto('/register');
     await expect(page.getByRole('heading', { name: /register|sign up/i })).toBeVisible();
     await page.getByLabel(/full name/i).fill('Priya Sharma');
     await page.getByLabel(/email/i).fill(HOST_EMAIL);
-    await page.getByLabel(/phone/i).fill('9845678901');
-    await page.getByLabel(/password/i).fill('Milap@2025');
+    await page.getByLabel(/phone/i).fill('98'+String(Date.now()).slice(-8));
+    await page.getByLabel(/password/i).fill('ShubhKarya@2025');
     // Select host role
-    const hostRadio = page.locator('input[value="host"]');
-    await hostRadio.check();
+    await page.locator('select[name=role]').selectOption('host');
     await page.getByRole('button', { name: /register|create account/i }).click();
     // Should redirect away from register page
     await expect(page).not.toHaveURL('/register', { timeout: 10_000 });
@@ -52,7 +51,7 @@ test.describe('Host — Event Creation Journey', () => {
 
   test('login page shows error for wrong credentials', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel(/email/i).fill('nobody@milap-test.com');
+    await page.getByLabel(/email/i).fill('nobody@example.test');
     await page.getByLabel(/password/i).fill('WrongPass@123');
     await page.getByRole('button', { name: /sign in|login/i }).click();
     await expect(
@@ -80,6 +79,7 @@ test.describe('Guest — RSVP Journey', () => {
     await page.goto(`/invite/${INVITE_TOKEN}`);
     // Either we see the RSVP form or we see a "token not found" message
     // Both are valid in a test environment without seeded data
+    await page.locator('form').or(page.getByText(/not found|expired|invalid/i)).first().waitFor();
     const hasForm = await page.locator('[data-testid="rsvp-form"], form').count();
     const hasError = await page.getByText(/not found|expired|invalid/i).count();
     expect(hasForm + hasError).toBeGreaterThan(0);

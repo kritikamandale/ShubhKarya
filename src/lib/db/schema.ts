@@ -78,6 +78,8 @@ export const userSessions = pgTable('user_sessions', {
 // EVENTS
 // =============================================================================
 export const events = pgTable('events', {
+  passCode: varchar('pass_code',{length:40}).notNull().unique().$defaultFn(() => ''), // PostgreSQL replaces this sentinel on every insert
+  milestones: jsonb('milestones').$type<string[]>().notNull().default([]),
   id:                  uuid('id').primaryKey().defaultRandom(),
   slug:                varchar('slug', { length: 255 }).notNull().unique(),
   hostId:              uuid('host_id').notNull().references(() => users.id, { onDelete: 'cascade' }),

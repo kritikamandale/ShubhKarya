@@ -16,6 +16,7 @@ import { z } from 'zod';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import toast from 'react-hot-toast';
 import { cn } from '@/lib/utils/cn';
+import {occasions} from '@/lib/constants/occasions'
 import { EVENT_TYPES, EVENT_TYPE_TEMPLATES } from '@/lib/constants/eventTypes';
 import type { BudgetCategoryTemplate } from '@/lib/constants/eventTypes';
 
@@ -103,7 +104,7 @@ function Step1EventType({ form }: { form: UseFormReturn<WizardFormData> }) {
         Select the type of event you&apos;re planning
       </p>
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {EVENT_TYPES.map((et) => (
           <motion.button
             key={et.value}
@@ -111,13 +112,13 @@ function Step1EventType({ form }: { form: UseFormReturn<WizardFormData> }) {
             whileTap={{ scale: 0.96 }}
             onClick={() => setValue('eventType', et.value, { shouldValidate: true })}
             className={cn(
-              'p-3 rounded-xl border-2 text-center transition-all cursor-pointer select-none',
+              'p-2 rounded-xl border-2 text-center transition-all cursor-pointer select-none',
               selected === et.value
                 ? 'border-pichwai-gold bg-pichwai-gold/10 shadow-md'
                 : 'border-[#5C0A38]/30 hover:border-pichwai-gold/50 hover:bg-pichwai-cream/40',
             )}
           >
-            <div className="text-2xl mb-1">{et.icon}</div>
+            {occasions.some(o=>o.key===et.value)?<img alt="" src={occasions.find(o=>o.key===et.value)?.photo} className="h-16 w-full rounded-lg object-cover mb-2"/>:<div className="text-2xl mb-1">{et.icon}</div>}
             <div className="text-xs font-medium text-[#5C0A38] leading-tight">{et.label}</div>
           </motion.button>
         ))}
@@ -486,7 +487,7 @@ function Step4Budget({
           className="relative flex items-center select-none touch-none w-full h-5"
         >
           <SliderPrimitive.Track className="bg-gray-200 relative grow rounded-full h-2">
-            <SliderPrimitive.Range className="absolute bg-gradient-to-r from-pichwai-saffron to-pichwai-gold rounded-full h-full" />
+            <SliderPrimitive.Range className="absolute bg-[#5C0A38] rounded-full h-full" />
           </SliderPrimitive.Track>
           <SliderPrimitive.Thumb className="block w-5 h-5 bg-white/90 border-2 border-pichwai-gold rounded-full shadow hover:shadow-md focus:outline-none focus:ring-2 focus:ring-pichwai-gold/50 transition-shadow" />
         </SliderPrimitive.Root>
@@ -711,6 +712,8 @@ export default function EventWizard() {
   // Restore draft from localStorage on mount
   useEffect(() => {
     try {
+      const occ=occasions.find(o=>o.key===new URLSearchParams(location.search).get('occasion'))
+      if(occ){setValue('eventType',occ.type);setValue('title',occ.name);setValue('coverImageUrl',occ.photo);return}
       const saved = localStorage.getItem(STORAGE_KEY);
       if (!saved) return;
       const data = JSON.parse(saved) as { budgetCategories?: BudgetCategoryTemplate[] } & Partial<WizardFormData>;
@@ -797,7 +800,7 @@ export default function EventWizard() {
           ...values,
           status:           publishStatus,
           budgetCategories: budgetCategories,
-          templateId:       values.eventType,
+          templateId: occasions.find(o=>o.type===values.eventType&&o.key===new URLSearchParams(location.search).get('occasion'))?.key||values.eventType,
         }),
       });
 
@@ -809,7 +812,7 @@ export default function EventWizard() {
       const { event } = await res.json() as { event: { id: string } };
       localStorage.removeItem(STORAGE_KEY);
       toast.success(publishStatus === 'published' ? '🎉 Event published!' : 'Draft saved!');
-      router.push(`/host/events/${event.id}`);
+      router.push(`/host/events/${event.id}/pass?created=1`);
     } catch (e: unknown) {
       toast.error(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
@@ -825,8 +828,8 @@ export default function EventWizard() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#5C0A38]/95 via-[#7A0D4A]/80 to-[#3A0623]/95 py-8">
-      <div className="max-w-2xl mx-auto px-4">
+    <div className="wizard py-4">
+      <div className="max-w-3xl mx-auto">
 
         {/* Progress indicator */}
         <div className="mb-8">
@@ -839,14 +842,14 @@ export default function EventWizard() {
                       'w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all',
                       i < step  ? 'bg-pichwai-gold text-white shadow-md'       :
                       i === step ? 'bg-pichwai-saffron text-white ring-4 ring-pichwai-saffron/20' :
-                      'bg-[#D4AF37]/10 text-[#D4AF37]/70',
+                      'bg-[#D4AF37]/10 text-[#74543e]',
                     )}
                   >
                     {i < step ? '✓' : i + 1}
                   </div>
                   <span className={cn(
                     'text-xs mt-1 hidden sm:block',
-                    i === step ? 'text-pichwai-saffron font-medium' : 'text-[#D4AF37]/70',
+                    i === step ? 'text-pichwai-saffron font-medium' : 'text-[#74543e]',
                   )}>
                     {s}
                   </span>
@@ -865,7 +868,7 @@ export default function EventWizard() {
         </div>
 
         {/* Step card */}
-        <div className="bg-gradient-to-r from-[#D4AF37] to-[#E8C06B] border border-[#B8860B] rounded-2xl shadow-xl overflow-hidden">
+        <div className="bg-[#fffdf8] border border-[#e3cfaf] rounded-2xl shadow-sm overflow-hidden">
           <div className="overflow-hidden">
             <AnimatePresence initial={false} custom={direction} mode="wait">
               <motion.div
@@ -903,7 +906,7 @@ export default function EventWizard() {
           </div>
 
           {/* Navigation bar */}
-          <div className="px-6 sm:px-8 pb-6 flex items-center justify-between border-t border-[#5C0A38]/20 pt-4">
+          <div className="px-3 sm:px-8 pb-6 flex flex-wrap gap-2 items-center justify-between border-t border-[#5C0A38]/20 pt-4">
             <button
               type="button"
               onClick={goPrev}
@@ -919,12 +922,12 @@ export default function EventWizard() {
               <button
                 type="button"
                 onClick={goNext}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-pichwai-saffron to-pichwai-gold text-white text-sm font-semibold shadow-md hover:opacity-90 transition-opacity"
+                className="px-6 py-2.5 rounded-xl bg-[#5C0A38] text-white text-sm font-semibold shadow-md hover:opacity-90 transition-opacity"
               >
                 Continue →
               </button>
             ) : (
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => handleSubmit('draft')}
@@ -938,9 +941,9 @@ export default function EventWizard() {
                   whileTap={{ scale: 0.97 }}
                   onClick={() => handleSubmit('published')}
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-pichwai-saffron to-pichwai-gold text-white text-sm font-semibold shadow-md disabled:opacity-50 hover:opacity-90 transition-opacity"
+                  className="px-6 py-2.5 rounded-xl bg-[#5C0A38] text-white text-sm font-semibold shadow-md disabled:opacity-50 hover:opacity-90 transition-opacity"
                 >
-                  {isSubmitting ? 'Publishing…' : '🚀 Publish Event'}
+                  {isSubmitting ? 'Publishing…' : 'Publish Event'}
                 </motion.button>
               </div>
             )}
@@ -948,7 +951,7 @@ export default function EventWizard() {
         </div>
 
         {/* Clear draft link */}
-        <p className="text-center mt-4 text-xs text-[#D4AF37]/70">
+        <p className="text-center mt-4 text-xs text-[#74543e]">
           Draft auto-saved.{' '}
           <button
             type="button"

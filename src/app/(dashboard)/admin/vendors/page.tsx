@@ -68,11 +68,12 @@ export default function AdminVendorsPage() {
 
   async function updateVerification(vendorId: string, status: 'verified' | 'rejected') {
     try {
-      await fetch(`/api/admin/vendors/${vendorId}`, {
+      const res=await fetch(`/api/admin/vendors/${vendorId}`, {
         method:  'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ isVerified: status }),
       });
+      if(!res.ok)throw Error('Verification failed');
       setVendors((prev) => prev.map((v) => v.id === vendorId ? { ...v, isVerified: status } : v));
     } catch {
       alert('Action failed. Please try again.');

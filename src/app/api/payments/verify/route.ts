@@ -190,7 +190,7 @@ export async function POST(req: NextRequest) {
       }
 
       // WhatsApp — fire & forget
-      const waMsg = `✅ *Milap Payment Confirmed*\n\nBooking: ${bookingRef}\nAmount: ${amountStr}\n\nThank you for using Milap!`;
+      const waMsg = `✅ *ShubhKarya Payment Confirmed*\n\nBooking: ${bookingRef}\nAmount: ${amountStr}\n\nThank you for using ShubhKarya!`;
       if (host?.phone) sendWhatsApp(host.phone, waMsg).catch(() => null);
       if (vendorRow?.whatsapp) sendWhatsApp(vendorRow.whatsapp, waMsg).catch(() => null);
     }

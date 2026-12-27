@@ -1,3 +1,4 @@
+import {getTableColumns} from 'drizzle-orm'
 import { type NextRequest } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod/v4';
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
     type:      'booking',
     title:     'New Booking Inquiry',
     body:      `You have a new inquiry for ${serviceDate}. Please review and respond with a quote.`,
-    actionUrl: `/vendor/bookings/${booking.id}`,
+    actionUrl: `/vendor/bookings#${booking.id}`,
     data:      { bookingId: booking.id, eventId },
   });
 
@@ -90,15 +91,17 @@ export async function GET(req: NextRequest) {
   if (user.role === 'host')   conditions.push(eq(bookings.hostId, user.sub));
   if (user.role === 'vendor') {
     const [v] = await db.select({ id: vendors.id }).from(vendors).where(eq(vendors.userId, user.sub));
+    if(!v) return Response.json({bookings:[]});
     if (v) conditions.push(eq(bookings.vendorId, v.id));
   }
+  if(!['vendor','host','super_admin'].includes(user.role)) return Response.json({error:'Forbidden'},{status:403})
   if (status)  conditions.push(eq(bookings.status, status as never));
   if (eventId) conditions.push(eq(bookings.eventId, eventId));
 
   const { and: andFn, desc: descFn } = await import('drizzle-orm');
   const rows = await db
-    .select()
-    .from(bookings)
+    .select({...getTableColumns(bookings),passCode:events.passCode,businessName:vendors.businessName})
+    .from(bookings).innerJoin(events,eq(events.id,bookings.eventId)).innerJoin(vendors,eq(vendors.id,bookings.vendorId))
     .where(conditions.length ? andFn(...conditions) : undefined)
     .orderBy(descFn(bookings.createdAt));
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { eq, and, isNull, ne } from 'drizzle-orm';
-import { db, events, guests, bookings, auditLogs } from '@/lib/db';
+import { db, events, guests, users, bookings, auditLogs } from '@/lib/db';
 import { hasPermission } from '@/lib/auth/permissions';
 import { EventUpdateSchema } from '@/lib/validators/event.schema';
 import { assertTransition, type EventStatus } from '@/lib/events/stateMachine';
@@ -95,7 +95,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     })
     .slice(0, 3);
 
-  return NextResponse.json({ event, stats, upcomingTasks });
+  const [host]=await db.select({name:users.fullName}).from(users).where(eq(users.id,event.hostId))
+ return NextResponse.json({ event, stats, upcomingTasks,hostName:host?.name });
 }
 
 // ─── PATCH /api/events/[eventId] ──────────────────────────────────────────────
@@ -140,6 +141,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? undefined;
 
   const updatePayload: Partial<typeof events.$inferInsert> = {};
+  if (data.milestones) updatePayload.milestones = [...new Set(data.milestones)]
   if (data.title               != null) updatePayload.title               = data.title;
   if (data.description         != null) updatePayload.description         = data.description;
   if (data.eventDate           != null) updatePayload.eventDate           = data.eventDate;

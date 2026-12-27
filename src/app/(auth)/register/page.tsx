@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {useSyncExternalStore} from 'react'
 import Link from 'next/link';
 
 export default function RegisterPage() {
+  const ready=useSyncExternalStore(()=>()=>{},()=>true,()=>false)
   const router = useRouter();
   const [form, setForm] = useState({
     fullName: '',
@@ -43,7 +45,8 @@ export default function RegisterPage() {
         return;
       }
 
-      router.push('/login?registered=true');
+      const target=new URLSearchParams(location.search).get('returnUrl')
+router.push('/login?registered=true'+(target?.startsWith('/host/')?'&returnUrl='+encodeURIComponent(target):''));
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -61,11 +64,9 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleSubmit}><fieldset className="space-y-4 min-w-0" disabled={!ready}>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-              <input
-                name="fullName"
+              <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">Full Name</label><input id="fullName" name="fullName"
                 type="text"
                 value={form.fullName}
                 onChange={handleChange}
@@ -76,9 +77,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                name="email"
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label><input id="email" name="email"
                 type="email"
                 value={form.email}
                 onChange={handleChange}
@@ -89,11 +88,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
                 Phone <span className="text-gray-400 font-normal">(10-digit Indian number)</span>
               </label>
               <input
-                name="phone"
+                id="phone" name="phone"
                 type="tel"
                 value={form.phone}
                 onChange={handleChange}
@@ -105,9 +104,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-              <input
-                name="password"
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">Password</label><input id="password" name="password"
                 type="password"
                 value={form.password}
                 onChange={handleChange}
@@ -119,9 +116,7 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">I am a</label>
-              <select
-                name="role"
+              <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">I am a</label><select id="role" name="role"
                 value={form.role}
                 onChange={handleChange}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C9933A] bg-white/50 backdrop-blur-sm text-gray-900"
@@ -138,7 +133,7 @@ export default function RegisterPage() {
             >
               {loading ? 'Creating account…' : 'Register'}
             </button>
-          </form>
+          </fieldset></form>
 
           <p className="mt-6 text-center text-sm text-gray-600">
             Already have an account?{' '}

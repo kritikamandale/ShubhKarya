@@ -67,7 +67,7 @@ function loadRazorpayScript(): Promise<boolean> {
 export function PaymentButton({
   bookingId,
   amount,
-  description = 'Milap Advance Payment',
+  description = 'ShubhKarya Advance Payment',
   onSuccess,
   onFailure,
   prefill,
@@ -111,7 +111,7 @@ export function PaymentButton({
           key,
           amount:      Math.round(amount * 100),
           currency:    'INR',
-          name:        'Milap',
+          name:        'ShubhKarya',
           description,
           image:       '/logo.png',
           order_id:    orderId,

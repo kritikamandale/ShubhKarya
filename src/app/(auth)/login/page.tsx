@@ -2,10 +2,12 @@
 
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import {useSyncExternalStore} from 'react'
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 
 function LoginForm() {
+  const ready=useSyncExternalStore(()=>()=>{},()=>true,()=>false)
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, user, isAuthenticated } = useAuth();
@@ -16,6 +18,8 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if(searchParams.get('verification')==='success')setSuccess('Email verified. Sign in to continue.')
+    if(searchParams.get('verification')==='expired')setError('This verification link has expired or was already used.')
     if (searchParams.get('registered') === 'true') {
       setSuccess('Account created! Please log in.');
     }
@@ -26,8 +30,8 @@ function LoginForm() {
     if (!isAuthenticated || !user) return;
     if (user.role === 'super_admin') router.replace('/admin/dashboard');
     else if (user.role === 'vendor') router.replace('/vendor/dashboard');
-    else router.replace('/host/dashboard');
-  }, [isAuthenticated, user, router]);
+    else {const target=searchParams.get('returnUrl');router.replace(target?.startsWith('/host/')?target:'/host/dashboard')}
+  }, [isAuthenticated,user,router,searchParams]);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -63,11 +67,9 @@ function LoginForm() {
             </div>
           )}
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleSubmit}><fieldset className="space-y-4 min-w-0" disabled={!ready}>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                name="email"
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">Email</label><input id="email" name="email"
                 type="email"
                 value={form.email}
                 onChange={handleChange}
@@ -79,9 +81,7 @@ function LoginForm() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-              <input
-                name="password"
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">Password</label><input id="password" name="password"
                 type="password"
                 value={form.password}
                 onChange={handleChange}
@@ -105,11 +105,11 @@ function LoginForm() {
             >
               {loading ? 'Logging in…' : 'Login'}
             </button>
-          </form>
+          </fieldset></form>
 
           <p className="mt-6 text-center text-sm text-gray-600">
             Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-[#C9933A] font-semibold hover:underline">
+            <Link href={searchParams.get('returnUrl')?.startsWith('/host/')?'/register?returnUrl='+encodeURIComponent(searchParams.get('returnUrl')!):'/register'} className="text-[#C9933A] font-semibold hover:underline">
               Register
             </Link>
           </p>

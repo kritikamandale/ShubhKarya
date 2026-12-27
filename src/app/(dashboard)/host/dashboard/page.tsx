@@ -13,7 +13,8 @@ import { EVENT_TYPES } from '@/lib/constants/eventTypes';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface EventRow {
+import {Passes,BookingList,Inbox} from '@/components/events/Coordination'
+interface EventRow {passCode:string;milestones:string[];
   id: string;
   title: string;
   eventType: string;
@@ -141,15 +142,26 @@ function TaskItem({ task, eventTitle, eventId }: { task: ChecklistItem; eventTit
 
 export default function HostDashboardPage() {
   const { user } = useAuth();
+  const [failed,setFailed]=useState(false)
   const [events, setEvents]   = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/events?limit=20&sortBy=eventDate&sortOrder=asc')
-      .then((r) => r.json())
-      .then((d) => setEvents(Array.isArray(d?.events) ? d.events : []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    const controller=new AbortController()
+    async function load(){
+     let page=1
+     const rows:EventRow[]=[]
+     while(true){
+      const res=await fetch('/api/events?limit=50&sortBy=eventDate&sortOrder=asc&page='+page,{signal:controller.signal})
+      if(!res.ok)throw Error()
+      const data=await res.json()
+      rows.push(...data.events)
+      if(page++>=data.pagination.totalPages)break
+     }
+     setEvents(rows)
+    }
+    load().catch(()=>{if(!controller.signal.aborted)setFailed(true)}).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
+    return ()=>controller.abort()
   }, []);
 
   const today    = new Date().toISOString().split('T')[0];
@@ -212,7 +224,7 @@ export default function HostDashboardPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <motion.div {...fadeUp(0)} className="flex items-start justify-between bg-gradient-to-r from-[#D4AF37] to-[#E8C06B] p-6 rounded-xl shadow-md border border-[#B8860B] mb-6">
+      <motion.div {...fadeUp(0)} className="flex flex-wrap gap-4 items-start justify-between bg-gradient-to-r from-[#D4AF37] to-[#E8C06B] p-6 rounded-xl shadow-md border border-[#B8860B] mb-6">
         <div>
           <h1 className="text-2xl font-cinzel font-bold text-[#5C0A38] !text-[#5C0A38]" style={{ color: '#5C0A38' }}>
             Namaste{user?.name ? `, ${user.name.split(' ')[0]}` : ''} 🙏
@@ -230,7 +242,8 @@ export default function HostDashboardPage() {
       </motion.div>
 
       {/* ── Stats row ──────────────────────────────────────────────────────── */}
-      <motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {failed?<p role="alert">Events unavailable. Refresh to try again.</p>:loading?<p>Loading your celebrations…</p>:<Passes events={events}/>}
+<motion.div {...fadeUp(0.05)} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'My Events',    value: loading ? '—' : events.length,                 icon: CalendarDays, color: 'text-[var(--pichwai-gold)]', bg: 'bg-[rgba(201,147,58,0.1)]' },
           { label: 'Upcoming',     value: loading ? '—' : upcoming.length,                icon: TrendingUp,   color: 'text-blue-400',              bg: 'bg-blue-500/10' },
@@ -473,7 +486,7 @@ export default function HostDashboardPage() {
       )}
 
       {/* ── Recent Events list ──────────────────────────────────────────────── */}
-      <motion.div {...fadeUp(0.25)} className="bg-[var(--card-bg)] border border-[var(--border-gold)] rounded-xl shadow-sm overflow-hidden">
+      <BookingList/><Inbox/><motion.div {...fadeUp(0.25)} className="bg-[var(--card-bg)] border border-[var(--border-gold)] rounded-xl shadow-sm overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
           <h2 className="font-semibold text-[var(--pichwai-mid-brown)]">All Events</h2>
           <Link href="/host/events" className="flex items-center gap-1 text-xs text-[var(--pichwai-gold-deep)] hover:underline">

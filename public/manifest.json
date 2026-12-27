@@ -1,15 +1,19 @@
 {
-  "name": "Milap — Smart Event Management",
-  "short_name": "Milap",
+  "name": "ShubhKarya — Smart Event Management",
+  "short_name": "ShubhKarya",
   "description": "India's premier Pichwai-inspired smart event management platform",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#2D1B00",
+  "theme_color": "#5C0A38",
   "background_color": "#FFF8E7",
   "lang": "en-IN",
   "scope": "/",
-  "categories": ["business", "lifestyle", "productivity"],
+  "categories": [
+    "business",
+    "lifestyle",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icons/icon-72x72.png",
@@ -60,36 +64,30 @@
       "purpose": "maskable any"
     }
   ],
-  "screenshots": [
-    {
-      "src": "/images/screenshot-wide.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Milap Dashboard"
-    },
-    {
-      "src": "/images/screenshot-mobile.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Milap Mobile"
-    }
-  ],
   "shortcuts": [
     {
       "name": "New Event",
       "short_name": "New Event",
       "description": "Create a new event",
       "url": "/host/events/new",
-      "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
     },
     {
       "name": "My Events",
       "short_name": "Events",
       "description": "View all your events",
       "url": "/host/events",
-      "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
     }
   ]
 }

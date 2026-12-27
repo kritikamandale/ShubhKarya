@@ -1,3 +1,4 @@
+import { stages } from '@/lib/events/pass'
 import { z } from 'zod';
 
 const EVENT_TYPE_VALUES = [
@@ -13,6 +14,7 @@ const EVENT_STATUS_VALUES = [
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export const EventCreateSchema = z.object({
+ status:z.enum(['draft','published']).default('draft'),
   title:               z.string().min(3).max(255),
   description:         z.string().max(5000).optional(),
   eventType:           z.enum(EVENT_TYPE_VALUES),
@@ -35,7 +37,7 @@ export const EventCreateSchema = z.object({
   dresscode:           z.string().max(255).optional(),
   specialInstructions: z.string().optional(),
   isPrivate:           z.boolean().default(true),
-  templateId:          z.string().optional(),
+  templateId:          z.string().max(50).optional(),
   budgetCategories: z.array(z.object({
     name:       z.string(),
     percentage: z.number().min(0).max(100),
@@ -47,6 +49,7 @@ export type EventCreateInput = z.infer<typeof EventCreateSchema>;
 // ─── Update (all fields optional except status transitions) ───────────────────
 
 export const EventUpdateSchema = z.object({
+  milestones:z.array(z.enum(stages)).max(stages.length).optional(),
   title:               z.string().min(3).max(255).optional(),
   description:         z.string().max(5000).optional(),
   eventDate:           z.string().optional(),

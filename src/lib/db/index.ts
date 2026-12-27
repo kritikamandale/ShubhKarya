@@ -4,8 +4,9 @@ import * as schema from './schema';
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
+  ssl: /^postgres(?:ql)?:\/\/(?:[^@/]+@)?(?:127\.0\.0\.1|localhost):/.test(process.env.DATABASE_URL??"") ? false : { rejectUnauthorized: false },
   max: 10,
+  allowExitOnIdle: process.env.NODE_ENV==='test',
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 5000,
 });

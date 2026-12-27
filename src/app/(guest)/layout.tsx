@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Milap',
-  description: 'Your invitation from Milap',
+  title: 'ShubhKarya',
+  description: 'Your invitation from ShubhKarya',
 };
 
 export default function GuestLayout({ children }: { children: React.ReactNode }) {

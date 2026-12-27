@@ -217,7 +217,7 @@ export default function GuestUploadPage({ params }: { params: Promise<{ inviteTo
             <span className="font-medium">{guestInfo?.eventTitle}</span>.
             The host will be so happy to see them!
           </p>
-          <p className="text-xs text-pichwai-brown/30 mt-6">Powered by Milap 🌸</p>
+          <p className="text-xs text-pichwai-brown/30 mt-6">Powered by ShubhKarya 🌸</p>
         </motion.div>
       </div>
     );
@@ -348,7 +348,7 @@ export default function GuestUploadPage({ params }: { params: Promise<{ inviteTo
         )}
 
         <p className="text-center text-xs text-pichwai-brown/30">
-          Powered by Milap 🌸
+          Powered by ShubhKarya 🌸
         </p>
       </div>
     </div>

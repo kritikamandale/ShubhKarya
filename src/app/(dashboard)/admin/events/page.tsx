@@ -5,7 +5,7 @@ import { Search, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EVENT_TYPES } from '@/lib/constants/eventTypes';
 import { cn } from '@/lib/utils/cn';
 
-interface AdminEvent {
+interface AdminEvent {passCode:string;
   id: string;
   title: string;
   eventType: string;
@@ -80,7 +80,7 @@ export default function AdminEventsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-fg)]" />
             <input
               type="text"
-              placeholder="Search events…"
+              placeholder="Search title or Event ID…"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               className="w-full pl-9 pr-4 py-2 text-sm bg-[var(--muted)] border border-[var(--border)] rounded-lg text-[var(--foreground)] placeholder:text-[var(--muted-fg)] focus:outline-none focus:border-[var(--pichwai-gold)] transition"
@@ -130,7 +130,7 @@ export default function AdminEventsPage() {
                   const type = EVENT_TYPES.find((t) => t.value === event.eventType);
                   return (
                     <tr key={event.id} className="hover:bg-[rgba(201,147,58,0.03)] transition">
-                      <td className="px-4 py-3 font-medium text-[var(--foreground)] max-w-[200px] truncate">{event.title}</td>
+                      <td className="px-4 py-3 font-medium text-[var(--foreground)] max-w-[200px] truncate">{event.title}<a className="block text-xs underline" href={"/host/events/"+event.id+"/pass"}>{event.passCode}</a></td>
                       <td className="px-4 py-3 text-[var(--muted-fg)]">
                         <span className="flex items-center gap-1.5"><span>{type?.icon ?? '📅'}</span>{type?.label ?? event.eventType}</span>
                       </td>

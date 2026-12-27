@@ -31,7 +31,7 @@ export default defineConfig({
   ],
 
   // Spin up Next.js dev server before tests
-  webServer: {
+  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
     command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,

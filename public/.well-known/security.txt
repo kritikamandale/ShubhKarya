@@ -1,5 +1,3 @@
-Contact: mailto:security@milap.in
-Expires: 2026-12-31T23:59:59.000Z
+Contact: https://github.com/kritikamandale/ShubhKarya/security
+Expires: 2027-12-01T00:00:00.000Z
 Preferred-Languages: en, hi
-Canonical: https://milap.in/.well-known/security.txt
-Policy: https://milap.in/security-policy

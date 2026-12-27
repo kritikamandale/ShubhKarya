@@ -1,4 +1,3 @@
-@import url('https://fonts.cdnfonts.com/css/samarkan');
 @import "tailwindcss";
 
 /* ─── Pichwai Design Tokens ─────────────────────────────────────────────── */
@@ -132,7 +131,7 @@ body {
   background-repeat: repeat, repeat;
   background-attachment: fixed;
   color: var(--foreground);
-  font-family: var(--font-poppins), var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-poppins),  system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -385,3 +384,28 @@ nav.sticky {
   animation-play-state: paused;
 }
 
+
+/* Numeric Pichwai shades used by marketplace, booking and workspace controls. */
+@theme {
+ --color-pichwai-cream-50: #fffaf1;
+ --color-pichwai-cream-100: #fff8e7;
+ --color-pichwai-brown-200: #e8dcca;
+ --color-pichwai-brown-400: #795844;
+ --color-pichwai-brown-500: #6b5244;
+ --color-pichwai-brown-600: #5c3a1e;
+ --color-pichwai-brown-700: #53301f;
+ --color-pichwai-brown-800: #3e2000;
+ --color-pichwai-brown-900: #2d1b00;
+ --color-pichwai-gold-100: #f5e6b3;
+ --color-pichwai-gold-200: #e6cfaa;
+ --color-pichwai-gold-300: #dcba78;
+ --color-pichwai-gold-400: #c09020;
+ --color-pichwai-gold-500: #925b14;
+ --color-pichwai-gold-600: #864e12;
+ --color-pichwai-saffron-50: #fff8e7;
+ --color-pichwai-saffron-400: #cc4a00;
+ --color-pichwai-saffron-500: #880e4f;
+ --color-pichwai-saffron-700: #8b3000;
+ --color-pichwai-blue-50: #e5f4f7;
+ --color-pichwai-blue-700: #004d70;
+}

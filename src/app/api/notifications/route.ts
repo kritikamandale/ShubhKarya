@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     .select()
     .from(notifications)
     .where(eq(notifications.userId, user.sub))
-    .orderBy(desc(notifications.isRead), desc(notifications.createdAt))
+    .orderBy(desc(notifications.createdAt))
     .limit(limit)
     .offset(offset);
 

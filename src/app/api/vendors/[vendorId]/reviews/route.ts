@@ -1,7 +1,7 @@
 import { type NextRequest } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { eq,and } from 'drizzle-orm';
 import { z } from 'zod/v4';
-import { db, vendorReviews, vendors } from '@/lib/db';
+import { db, vendorReviews, vendors, bookings } from '@/lib/db';
 import { cookies } from 'next/headers';
 import { verifyAccessToken } from '@/lib/auth/jwt';
 
@@ -43,7 +43,11 @@ export async function POST(
 
   const { rating, title, reviewText, bookingId, eventId } = parsed.data;
 
-  const isVerifiedBooking = !!bookingId;
+  if(bookingId){
+ const [booking]=await db.select({eventId:bookings.eventId}).from(bookings).where(and(eq(bookings.id,bookingId),eq(bookings.vendorId,vendorId),eq(bookings.hostId,user.sub),eq(bookings.status,'completed')))
+ if(!booking||(eventId&&booking.eventId!==eventId))return Response.json({error:'Completed booking required'},{status:403})
+ }
+ const isVerifiedBooking=Boolean(bookingId)
 
   const [review] = await db
     .insert(vendorReviews)
@@ -63,7 +67,7 @@ export async function POST(
   const allReviews = await db
     .select({ rating: vendorReviews.rating })
     .from(vendorReviews)
-    .where(eq(vendorReviews.vendorId, vendorId));
+    .where(and(eq(vendorReviews.vendorId,vendorId),eq(vendorReviews.isPublished,true)));
 
   const avg = allReviews.reduce((sum, r) => sum + r.rating, 0) / allReviews.length;
 

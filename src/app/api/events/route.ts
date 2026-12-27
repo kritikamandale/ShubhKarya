@@ -1,8 +1,9 @@
+import { sendPass } from '@/lib/resend/client';
 import { NextRequest, NextResponse } from 'next/server';
-import { eq, and, isNull, ilike, desc, asc, count, sql } from 'drizzle-orm';
+import { eq, and, isNull, ilike, desc, asc, count } from 'drizzle-orm';
 import slugify from 'slugify';
 import { nanoid } from 'nanoid';
-import { db, events, auditLogs } from '@/lib/db';
+import { db, events, users, auditLogs } from '@/lib/db';
 import { hasPermission } from '@/lib/auth/permissions';
 import {
   EventCreateSchema,
@@ -18,8 +19,8 @@ import {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getRequestUser(req: NextRequest) {
-  const id    = req.headers.get('x-user-id');
-  const role  = req.headers.get('x-user-role');
+  const id = req.headers.get('x-user-id');
+  const role = req.headers.get('x-user-role');
   const email = req.headers.get('x-user-email') ?? '';
   if (!id || !role) return null;
   return { id, role, email };
@@ -41,15 +42,15 @@ async function writeAudit(params: {
 }) {
   try {
     await db.insert(auditLogs).values({
-      userId:       params.userId,
-      action:       params.action,
+      userId: params.userId,
+      action: params.action,
       resourceType: params.resourceType,
-      resourceId:   params.resourceId,
-      newData:      params.newData as Record<string, unknown>,
-      success:      params.success,
+      resourceId: params.resourceId,
+      newData: params.newData as Record<string, unknown>,
+      success: params.success,
       errorMessage: params.errorMessage,
-      ipAddress:    params.ipAddress,
-      metadata:     {},
+      ipAddress: params.ipAddress,
+      metadata: {},
     });
   } catch {
     // audit failures must never break the request
@@ -65,15 +66,15 @@ async function buildSlug(title: string): Promise<string> {
 // Hydrate template checklist items with absolute due dates
 function hydrateChecklist(
   items: ChecklistTemplateItem[],
-  eventDate: Date,
+  eventDate: Date
 ): Record<string, unknown>[] {
   return items.map((item) => {
     const due = new Date(eventDate);
     due.setDate(due.getDate() + item.dueOffsetDays);
     return {
       ...item,
-      id:        nanoid(),
-      dueDate:   due.toISOString().slice(0, 10),
+      id: nanoid(),
+      dueDate: due.toISOString().slice(0, 10),
       completed: false,
       sortOrder: 0,
     };
@@ -82,7 +83,7 @@ function hydrateChecklist(
 
 function hydrateTimeline(
   items: TimelineTemplateItem[],
-  eventDate: Date,
+  eventDate: Date
 ): Record<string, unknown>[] {
   return items.map((item) => {
     const due = new Date(eventDate);
@@ -108,41 +109,49 @@ export async function GET(request: NextRequest) {
   const filters = [
     eq(events.hostId, user.id),
     isNull(events.deletedAt),
-    ...(status    ? [eq(events.status,    status    as typeof events.status._.data)]    : []),
+    ...(status ? [eq(events.status, status as typeof events.status._.data)] : []),
     ...(eventType ? [eq(events.eventType, eventType as typeof events.eventType._.data)] : []),
-    ...(search    ? [ilike(events.title, `%${search}%`)] : []),
+    ...(search ? [ilike(events.title, `%${search}%`)] : []),
   ];
 
   const orderCol =
-    sortBy === 'title'     ? events.title     :
-    sortBy === 'eventDate' ? events.eventDate :
-    events.createdAt;
+    sortBy === 'title'
+      ? events.title
+      : sortBy === 'eventDate'
+        ? events.eventDate
+        : events.createdAt;
 
   const [rows, [{ total }]] = await Promise.all([
-    db.select({
-      id:            events.id,
-      slug:          events.slug,
-      title:         events.title,
-      eventType:     events.eventType,
-      status:        events.status,
-      eventDate:     events.eventDate,
-      eventTime:     events.eventTime,
-      venueCity:     events.venueCity,
-      expectedGuests:events.expectedGuests,
-      confirmedGuests:events.confirmedGuests,
-      totalBudget:   events.totalBudget,
-      spentBudget:   events.spentBudget,
-      coverImageUrl: events.coverImageUrl,
-      isPrivate:     events.isPrivate,
-      createdAt:     events.createdAt,
-    })
+    db
+      .select({
+        id: events.id,
+        templateId: events.templateId,
+        passCode: events.passCode,
+        milestones: events.milestones,
+        checklist: events.checklist,
+        slug: events.slug,
+        title: events.title,
+        eventType: events.eventType,
+        status: events.status,
+        eventDate: events.eventDate,
+        eventTime: events.eventTime,
+        venueCity: events.venueCity,
+        expectedGuests: events.expectedGuests,
+        confirmedGuests: events.confirmedGuests,
+        totalBudget: events.totalBudget,
+        spentBudget: events.spentBudget,
+        coverImageUrl: events.coverImageUrl,
+        isPrivate: events.isPrivate,
+        createdAt: events.createdAt,
+      })
       .from(events)
       .where(and(...filters))
       .orderBy(sortOrder === 'asc' ? asc(orderCol) : desc(orderCol))
       .limit(limit)
       .offset(offset),
 
-    db.select({ total: count() })
+    db
+      .select({ total: count() })
       .from(events)
       .where(and(...filters)),
   ]);
@@ -169,7 +178,10 @@ export async function POST(request: NextRequest) {
 
   const parsed = EventCreateSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Validation failed', issues: parsed.error.issues }, { status: 422 });
+    return NextResponse.json(
+      { error: 'Validation failed', issues: parsed.error.issues },
+      { status: 422 }
+    );
   }
 
   const data: EventCreateInput = parsed.data;
@@ -178,68 +190,93 @@ export async function POST(request: NextRequest) {
   const eventDateObj = new Date(data.eventDate);
   if (isNaN(eventDateObj.getTime())) return err('Invalid event date', 422);
 
-  const slug         = await buildSlug(data.title);
-  const inviteToken  = nanoid(32);
+  const slug = await buildSlug(data.title);
+  const inviteToken = nanoid(32);
 
   // Populate checklist and timeline from template
-  const template     = EVENT_TYPE_TEMPLATES[data.eventType];
-  const checklist    = template ? hydrateChecklist(template.defaultChecklist, eventDateObj) : [];
-  const timeline     = template ? hydrateTimeline(template.defaultTimeline, eventDateObj) : [];
+  const template = EVENT_TYPE_TEMPLATES[data.eventType];
+  const checklist = template ? hydrateChecklist(template.defaultChecklist, eventDateObj) : [];
+  const timeline = template ? hydrateTimeline(template.defaultTimeline, eventDateObj) : [];
 
-  const ipAddress = request.headers.get('x-forwarded-for')?.split(',')[0].trim()
-    ?? request.headers.get('x-real-ip')
-    ?? undefined;
+  const ipAddress =
+    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
+    request.headers.get('x-real-ip') ??
+    undefined;
 
   let created: typeof events.$inferSelect | null = null;
 
   try {
-    const [row] = await db.insert(events).values({
-      hostId:              user.id,
-      slug,
-      title:               data.title,
-      description:         data.description,
-      eventType:           data.eventType as typeof events.eventType._.data,
-      status:              'draft',
-      eventDate:           data.eventDate,
-      eventTime:           data.eventTime,
-      endDate:             data.endDate,
-      endTime:             data.endTime,
-      venueName:           data.venueName,
-      venueAddress:        data.venueAddress,
-      venueCity:           data.venueCity,
-      venueState:          data.venueState,
-      venuePincode:        data.venuePincode,
-      venueGoogleMapsUrl:  data.venueGoogleMapsUrl,
-      expectedGuests:      data.expectedGuests,
-      totalBudget:         String(data.totalBudget),
-      coverImageUrl:       data.coverImageUrl,
-      theme:               data.theme,
-      dresscode:           data.dresscode,
-      specialInstructions: data.specialInstructions,
-      isPrivate:           data.isPrivate,
-      inviteToken,
-      templateId:          data.templateId ?? data.eventType,
-      checklist:           JSON.stringify(checklist) as any,
-      timeline:            JSON.stringify(timeline) as any,
-      metadata:            JSON.stringify({ budgetCategories: data.budgetCategories ?? template?.defaultBudgetCategories ?? [] }) as any,
-    }).returning();
+    const [row] = await db
+      .insert(events)
+      .values({
+        hostId: user.id,
+        slug,
+        title: data.title,
+        description: data.description,
+        eventType: data.eventType as typeof events.eventType._.data,
+        status: data.status,
+        eventDate: data.eventDate,
+        eventTime: data.eventTime || undefined,
+        endDate: data.endDate || undefined,
+        endTime: data.endTime || undefined,
+        venueName: data.venueName,
+        venueAddress: data.venueAddress,
+        venueCity: data.venueCity,
+        venueState: data.venueState,
+        venuePincode: data.venuePincode,
+        venueGoogleMapsUrl: data.venueGoogleMapsUrl,
+        expectedGuests: data.expectedGuests,
+        totalBudget: String(data.totalBudget),
+        coverImageUrl: data.coverImageUrl,
+        theme: data.theme,
+        dresscode: data.dresscode,
+        specialInstructions: data.specialInstructions,
+        isPrivate: data.isPrivate,
+        inviteToken,
+        templateId: data.templateId ?? data.eventType,
+        checklist: checklist,
+        timeline: timeline,
+        metadata: {
+          budgetCategories: data.budgetCategories ?? template?.defaultBudgetCategories ?? [],
+        },
+      })
+      .returning();
 
     created = row;
-  } catch (dbErr: any) {
-    console.error("FULL DB ERROR:", dbErr);
-    const msg = dbErr instanceof Error ? dbErr.message : 'Database error';
+  } catch {
+    console.error('Event insert failed');
+    const msg = 'Database error';
     await writeAudit({
-      userId: user.id, action: 'event.create', resourceType: 'event',
-      success: false, errorMessage: msg, ipAddress,
+      userId: user.id,
+      action: 'event.create',
+      resourceType: 'event',
+      success: false,
+      errorMessage: msg,
+      ipAddress,
     });
     return err('Failed to create event', 500);
   }
 
   await writeAudit({
-    userId: user.id, action: 'event.create', resourceType: 'event',
-    resourceId: created!.id, newData: { title: created!.title, eventType: created!.eventType },
-    success: true, ipAddress,
+    userId: user.id,
+    action: 'event.create',
+    resourceType: 'event',
+    resourceId: created!.id,
+    newData: { title: created!.title, eventType: created!.eventType },
+    success: true,
+    ipAddress,
   });
 
+  if (created && process.env.RESEND_API_KEY) {
+    try {
+      const [host] = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, user.id));
+      if (host) await sendPass(host.email, created.passCode);
+    } catch {
+      console.error('Event Pass email delivery failed');
+    }
+  }
   return NextResponse.json({ event: created }, { status: 201 });
 }

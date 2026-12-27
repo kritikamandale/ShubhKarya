@@ -422,7 +422,7 @@ export default function InvitePage() {
         </motion.div>
 
         <p className="text-center text-xs text-pichwai-brown/30 mt-6">
-          Powered by Milap 🌸
+          Powered by ShubhKarya 🌸
         </p>
       </div>
     </div>
@@ -523,7 +523,7 @@ function SuccessCard({
           </div>
         )}
 
-        <p className="text-xs text-pichwai-brown/30 mt-6">Powered by Milap 🌸</p>
+        <p className="text-xs text-pichwai-brown/30 mt-6">Powered by ShubhKarya 🌸</p>
       </motion.div>
     </div>
   );

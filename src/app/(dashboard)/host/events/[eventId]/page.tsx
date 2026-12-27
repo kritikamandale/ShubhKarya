@@ -8,13 +8,15 @@ import Link from 'next/link';
 import useSWR from 'swr';
 import { cn } from '@/lib/utils/cn';
 import TaskList from '@/components/events/TaskList';
+import {occasions} from '@/lib/constants/occasions'
 import { EVENT_TYPES } from '@/lib/constants/eventTypes';
 import { getStatusColor, getStatusLabel, getValidTransitions, type EventStatus } from '@/lib/events/stateMachine';
 import type { ChecklistItem } from '@/lib/validators/event.schema';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface EventData {
+import {BookingList,Inbox,Documents} from '@/components/events/Coordination'
+interface EventData {templateId:string;passCode:string;
   id: string;
   title: string;
   eventType: string;
@@ -147,7 +149,7 @@ export default function EventDashboardPage() {
   const [activeTab, setActiveTab] = useState<'overview' | 'tasks'>('overview');
 
   useEffect(() => {
-    if (!data?.event.eventDate) return;
+    if (!data?.event?.eventDate) return;
     const tick = () => setCountdown(getCountdown(data.event.eventDate));
     tick();
     const id = setInterval(tick, 60_000);
@@ -195,7 +197,8 @@ export default function EventDashboardPage() {
   const validTransitions = getValidTransitions(event.status);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-5xl mx-auto py-6 space-y-6">
+
 
       {/* ── Event header ────────────────────────────────────────────────────── */}
       <motion.div
@@ -210,7 +213,7 @@ export default function EventDashboardPage() {
               src={event.coverImageUrl}
               alt={event.title}
               fill
-              className="object-cover opacity-30"
+              className="object-cover opacity-40"
               sizes="100vw"
             />
           </div>
@@ -222,7 +225,7 @@ export default function EventDashboardPage() {
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-2xl">{eventTypeInfo?.icon}</span>
                 <span className="text-xs text-white/60 font-medium uppercase tracking-wider">
-                  {eventTypeInfo?.label}
+                  {occasions.find(o=>o.key===event.templateId)?.name||eventTypeInfo?.label}
                 </span>
               </div>
 
@@ -419,7 +422,7 @@ export default function EventDashboardPage() {
 
         <div className="p-6">
           {activeTab === 'overview' && (
-            <div className="space-y-6">
+            <div className="space-y-6"><BookingList eventId={event.id}/><Documents eventId={event.id}/><Inbox eventId={event.id}/>
               {/* Upcoming tasks preview */}
               {upcomingTasks.length > 0 && (
                 <div>

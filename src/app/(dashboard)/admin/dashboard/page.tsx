@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Users, CalendarDays, ShoppingBag, TrendingUp, Activity } from 'lucide-react';
 
+import Monitor from '@/components/events/Monitor'
 interface AdminStats {
   totalUsers: number;
   totalEvents: number;
@@ -127,6 +128,6 @@ export default function AdminDashboardPage() {
           </ul>
         )}
       </div>
-    </div>
+    <Monitor/></div>
   );
 }

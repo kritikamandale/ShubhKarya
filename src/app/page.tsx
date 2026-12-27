@@ -1,6 +1,6 @@
 import { PublicNavbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
-import PublicPage from './(public)/page';
+import PublicPage from '@/components/home/Home';
 
 export default function RootPage() {
   return (

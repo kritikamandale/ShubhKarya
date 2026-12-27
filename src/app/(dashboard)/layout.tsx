@@ -5,14 +5,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { DashboardNavbar } from '@/components/layout/Navbar';
 import { MobileNav } from '@/components/layout/MobileNav';
-import { PichwaiBackground } from '@/components/pichwai/PichwaiBackground';
+
 import { overlayVariants, drawerVariants } from '@/lib/animations';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="dark flex h-screen overflow-hidden bg-transparent text-[var(--foreground)]">
+    <div className="workspace flex h-dvh overflow-hidden bg-transparent text-[var(--foreground)]">
 
       {/* ── Desktop sidebar (always visible lg+) ────────────────────── */}
       <div className="hidden lg:flex lg:shrink-0">
@@ -55,10 +55,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Scrollable page content */}
         <main className="flex-1 overflow-y-auto relative">
-          {/* Subtle Pichwai background */}
-          <PichwaiBackground intensity="subtle" parallax={false} />
 
-          <div className="relative z-10 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 min-h-full bg-black/20 backdrop-blur-md">
+
+
+          <div className="relative z-10 p-4 sm:p-6 lg:p-8 pb-20 lg:pb-8 min-h-full ">
             {children}
           </div>
         </main>

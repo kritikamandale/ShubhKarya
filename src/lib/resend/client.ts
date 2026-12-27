@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? 'noreply@milap.in';
+const FROM = process.env.RESEND_FROM_EMAIL ?? 'ShubhKarya <onboarding@resend.dev>';
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
 function getResend(): Resend | null {
@@ -21,10 +21,10 @@ export async function sendVerificationEmail(
   await resend.emails.send({
     from: FROM,
     to,
-    subject: 'Verify your Milap account',
+    subject: 'Verify your ShubhKarya account',
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto">
-        <h2>Welcome to Milap, ${name}!</h2>
+        <h2>Welcome to ShubhKarya, ${name}!</h2>
         <p>Please verify your email address to activate your account.</p>
         <a href="${link}"
            style="display:inline-block;padding:12px 24px;background:#b45309;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
@@ -50,7 +50,7 @@ export async function sendPasswordResetEmail(
   await resend.emails.send({
     from: FROM,
     to,
-    subject: 'Reset your Milap password',
+    subject: 'Reset your ShubhKarya password',
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto">
         <h2>Password Reset Request</h2>
@@ -74,11 +74,11 @@ export async function sendWelcomeEmail(to: string, name: string): Promise<void> 
   await resend.emails.send({
     from: FROM,
     to,
-    subject: 'Welcome to Milap!',
+    subject: 'Welcome to ShubhKarya!',
     html: `
       <div style="font-family:sans-serif;max-width:560px;margin:0 auto">
         <h2>Your account is active, ${name}!</h2>
-        <p>Start planning your perfect event with Milap.</p>
+        <p>Start planning your perfect event with ShubhKarya.</p>
         <a href="${APP_URL}/host/dashboard"
            style="display:inline-block;padding:12px 24px;background:#b45309;color:#fff;border-radius:8px;text-decoration:none;font-weight:600">
           Go to Dashboard
@@ -86,4 +86,9 @@ export async function sendWelcomeEmail(to: string, name: string): Promise<void> 
       </div>
     `,
   });
+}
+
+export async function sendPass(to:string,code:string){
+ const resend=getResend()
+ if(resend)await resend.emails.send({from:FROM,to,subject:'Your ShubhKarya Event Pass',text:'Your Event ID is '+code+'. Track milestones at '+APP_URL+'/track-event#'+code+' or sign in for your private workspace.'})
 }

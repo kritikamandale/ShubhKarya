@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import Image from 'next/image'
+import {occasions} from '@/lib/constants/occasions'
 import Link from 'next/link';
 import { Plus, Search, Calendar, MapPin, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 import { EVENT_TYPES } from '@/lib/constants/eventTypes';
 import { cn } from '@/lib/utils/cn';
 
-interface EventRow {
+interface EventRow {coverImageUrl?:string;passCode:string;
   id: string;
   title: string;
   eventType: string;
@@ -160,11 +162,7 @@ export default function HostEventsPage() {
                 href={`/host/events/${event.id}`}
                 className="group bg-[var(--card-bg)] border border-[var(--border-gold)] rounded-xl overflow-hidden shadow-sm hover:shadow-md hover:border-[var(--pichwai-gold)] transition-all duration-200"
               >
-                <div
-                  className="h-20 flex items-center justify-center text-4xl relative"
-                  style={{ background: `linear-gradient(135deg, ${type?.color ?? '#C9933A'}22, ${type?.color ?? '#C9933A'}55)` }}
-                >
-                  <span>{type?.icon ?? '📅'}</span>
+                <div className="h-36 relative"><Image fill sizes="(max-width:640px) 90vw, 33vw" className="object-cover" alt={event.title} src={event.coverImageUrl||occasions.find(o=>o.key===event.eventType)?.photo||'/images/occasions/diya.webp'}/>
                   <span className={`absolute top-2 right-2 text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_STYLES[event.status] ?? STATUS_STYLES.draft}`}>
                     {event.status}
                   </span>
@@ -172,7 +170,7 @@ export default function HostEventsPage() {
 
                 <div className="p-4 space-y-3">
                   <p className="font-semibold text-[var(--foreground)] truncate group-hover:text-[var(--pichwai-gold-deep)] transition-colors">
-                    {event.title}
+                    {event.title}<code className="block break-all text-xs">{event.passCode}</code>
                   </p>
                   <div className="space-y-1 text-xs text-[var(--muted-fg)]">
                     <div className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{event.eventDate}</div>

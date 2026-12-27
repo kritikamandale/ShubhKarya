@@ -55,6 +55,7 @@ interface VendorFormData {
   yearsExperience:  string;
   packages:  Array<{ name: string; price: string; inclusions: string }>;
   faq:       Array<{ question: string; answer: string }>;
+  blockedDates:string[];
   eventTypes:  string[];
   languages:   string[];
   serviceAreas:string[];
@@ -85,7 +86,7 @@ function useCompleteness(v: Partial<VendorFormData>): number {
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
 
-const INPUT = 'w-full rounded-xl border border-pichwai-gold-400/50 bg-[#3a0623] px-3 py-2.5 text-sm text-[#E8C06B] placeholder:text-[#E8C06B]/50 focus:border-pichwai-gold-400 focus:outline-none';
+const INPUT = 'w-full rounded-xl border border-pichwai-gold-400/50 bg-[#fffaf1] px-3 py-2.5 text-sm text-[#5C0A38] placeholder:text-[#5C0A38]/50 focus:border-pichwai-gold-400 focus:outline-none';
 const LABEL = 'mb-1.5 block text-sm font-medium text-[#D4AF37]';
 
 export default function VendorProfilePage() {
@@ -105,7 +106,7 @@ export default function VendorProfilePage() {
       websiteUrl: '', instagramUrl: '', priceStartingFrom: '',
       pricePerUnit: '', priceRangeMax: '', yearsExperience: '0',
       packages: [], faq: [],
-      eventTypes: [], languages: [], serviceAreas: [],
+      blockedDates:[],eventTypes: [], languages: [], serviceAreas: [],
       gstin: '', pan: '', bankName: '', accountNumber: '', ifsc: '', accountHolder: '',
     },
   });
@@ -134,7 +135,7 @@ export default function VendorProfilePage() {
       yearsExperience:  String(existing.yearsExperience ?? '0'),
       packages: (existing.packages as Array<{ name: string; price: string; inclusions: string }>) ?? [],
       faq:      (existing.faq as Array<{ question: string; answer: string }>) ?? [],
-      eventTypes:  meta.eventTypes ?? [],
+      blockedDates:meta.blockedDates||[],eventTypes:  meta.eventTypes ?? [],
       languages:   meta.languages ?? [],
       serviceAreas:meta.serviceAreas ?? [],
       gstin:    String(meta.gstin ?? ''),
@@ -170,12 +171,12 @@ export default function VendorProfilePage() {
         packages: data.packages.map((p) => ({
           name: p.name,
           price: Number(p.price),
-          inclusions: p.inclusions.split('\n').filter(Boolean),
+          inclusions: Array.isArray(p.inclusions)?p.inclusions:p.inclusions.split('\n').filter(Boolean),
         })),
         faq: data.faq,
         metadata: {
           ...((existing?.metadata as Record<string, unknown>) ?? {}),
-          eventTypes:  data.eventTypes,
+          blockedDates:data.blockedDates,eventTypes:  data.eventTypes,
           languages:   data.languages,
           serviceAreas:data.serviceAreas,
           gstin:  data.gstin,
@@ -208,22 +209,23 @@ export default function VendorProfilePage() {
   }
 
   async function uploadPhoto(file: File, field: string) {
+    if(!existing?.id){toast.error('Save your business details before uploading photos.');return}
     setUploading(true);
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('folder', 'vendors');
+      fd.append('folder', 'milap/vendors/'+existing?.id);
       const res = await fetch('/api/upload', { method: 'POST', body: fd });
       if (!res.ok) throw new Error('Upload failed');
       const { url } = await res.json() as { url: string };
       const vendorId = existing?.id as string | undefined;
       if (vendorId) {
-        await fetch(`/api/vendors/${vendorId}`, {
+        const result=await fetch(`/api/vendors/${vendorId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ [field]: url }),
+          body: JSON.stringify(field==='gallery'?{metadata:{...(existing.metadata as object),gallery:[...((existing.metadata as {gallery?:string[]}).gallery||[]),url].slice(-20)}}:{[field]:url}),
         });
-        mutate();
+        if(!result.ok)throw Error('Upload failed');mutate();
       }
       toast.success('Photo uploaded!');
     } catch { toast.error('Upload failed'); }
@@ -241,11 +243,11 @@ export default function VendorProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#3a0623] pb-20">
+    <div className="min-h-screen bg-[#fffaf1] pb-20">
       <Toaster position="top-center" />
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
         <motion.div variants={fadeInUp} initial="hidden" animate="visible" className="mb-8">
-          <h1 className="font-playfair text-3xl font-bold text-[#E8C06B]">Vendor Profile</h1>
+          <h1 className="font-playfair text-3xl font-bold text-[#5C0A38]">Vendor Profile</h1>
           <p className="mt-1 text-[#D4AF37]/80">Complete your profile to get discovered by hosts.</p>
         </motion.div>
 
@@ -253,15 +255,15 @@ export default function VendorProfilePage() {
           <div className="flex gap-6">
             {/* Sidebar */}
             <aside className="hidden w-60 shrink-0 lg:flex lg:flex-col gap-2">
-              <div className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-4 shadow-sm mb-4">
+              <div className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-4 shadow-sm mb-4">
                 <p className="text-xs font-semibold text-[#D4AF37]/80 mb-2">Profile Completeness</p>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#3a0623]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#fffaf1]">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-pichwai-gold-400 to-pichwai-saffron-500 transition-all duration-500"
                     style={{ width: `${completeness}%` }}
                   />
                 </div>
-                <p className={cn('mt-1.5 text-sm font-bold', completeness === 100 ? 'text-green-400' : 'text-[#E8C06B]')}>
+                <p className={cn('mt-1.5 text-sm font-bold', completeness === 100 ? 'text-green-400' : 'text-[#5C0A38]')}>
                   {completeness}%
                   {completeness < 100 && <span className="ml-1 text-xs font-normal text-[#D4AF37]/60"> — keep going!</span>}
                 </p>
@@ -274,8 +276,8 @@ export default function VendorProfilePage() {
                   className={cn(
                     'flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition text-left',
                     section === s.id
-                      ? 'bg-[#5C0A38] text-[#E8C06B] shadow-sm border border-[#C9933A]/30'
-                      : 'text-[#D4AF37]/70 hover:bg-[#5C0A38]/50 hover:text-[#E8C06B]',
+                      ? 'bg-[#5C0A38] text-[#fff8e7] shadow-sm border border-[#C9933A]/30'
+                      : 'text-[#735334] hover:bg-[#5C0A38]/10 hover:text-[#5C0A38]',
                   )}
                 >
                   <s.icon className="h-4 w-4 shrink-0" />
@@ -306,12 +308,12 @@ export default function VendorProfilePage() {
               </div>
 
               {/* Mobile completeness */}
-              <div className="mb-4 rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-4 shadow-sm lg:hidden">
+              <div className="mb-4 rounded-2xl border border-pichwai-gold-200/30 bg-white p-4 shadow-sm lg:hidden">
                 <div className="flex items-center justify-between mb-1.5">
                   <p className="text-xs font-semibold text-[#D4AF37]/80">Completeness</p>
-                  <p className="text-sm font-bold text-[#E8C06B]">{completeness}%</p>
+                  <p className="text-sm font-bold text-[#5C0A38]">{completeness}%</p>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#3a0623]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#fffaf1]">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-pichwai-gold-400 to-pichwai-saffron-500"
                     style={{ width: `${completeness}%` }}
@@ -322,8 +324,8 @@ export default function VendorProfilePage() {
               {/* ── BUSINESS ── */}
               {section === 'business' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-5">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Business Details</h2>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-5">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Business Details</h2>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={LABEL}>Business Name *</label>
                       <input {...register('businessName', { required: true })} className={INPUT} placeholder="Krishna Moments Photography" /></div>
@@ -370,8 +372,8 @@ export default function VendorProfilePage() {
               {/* ── PHOTOS ── */}
               {section === 'photos' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-6">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Photos & Gallery</h2>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-6">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Photos & Gallery</h2>
                   {[
                     { key: 'logoUrl', label: 'Business Logo', ratio: 'aspect-square w-32', hint: 'Square, min 200×200px' },
                     { key: 'coverImageUrl', label: 'Cover Photo', ratio: 'aspect-[3/1] w-full', hint: 'Landscape, min 1200×400px' },
@@ -402,15 +404,15 @@ export default function VendorProfilePage() {
                       </div>
                     </div>
                   ))}
-                  <p className="text-xs text-[#D4AF37]/70">Gallery (up to 20 photos) can be managed after saving your profile.</p>
+                  <label>Portfolio · up to 20 photos<input type="file" accept="image/*" disabled={uploading||!existing?.id} onChange={e=>{const file=e.target.files?.[0];if(file)void uploadPhoto(file,'gallery')}}/></label><div className="grid grid-cols-3 gap-3">{(existing?.metadata as {gallery?:string[]})?.gallery?.map(url=><img key={url} src={url} alt="Portfolio photograph"/>)}</div>
                 </motion.div>
               )}
 
               {/* ── PRICING ── */}
               {section === 'pricing' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-5">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Pricing & Packages</h2>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-5">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Pricing & Packages</h2>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div><label className={LABEL}>Starting Price (₹)</label>
                       <input {...register('priceStartingFrom')} type="number" min="0" className={INPUT} placeholder="15000" /></div>
@@ -457,8 +459,8 @@ export default function VendorProfilePage() {
               {/* ── SERVICE AREAS ── */}
               {section === 'service' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-6">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Service Areas & Preferences</h2>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-6">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Service Areas & Preferences</h2>
                   <div>
                     <label className={LABEL}>Event Types Served</label>
                     <div className="mt-2 flex flex-wrap gap-2">
@@ -467,7 +469,7 @@ export default function VendorProfilePage() {
                           className={cn('rounded-full border px-3 py-1 text-xs capitalize transition',
                             fv.eventTypes?.includes(t)
                               ? 'bg-[#E8C06B] border-[#E8C06B] font-semibold text-[#4A0830]'
-                              : 'border-[#E8C06B]/50 text-[#E8C06B]/70 hover:border-[#E8C06B]')}>
+                              : 'border-[#E8C06B]/50 text-[#5C0A38]/70 hover:border-[#E8C06B]')}>
                           {t.replace('_', ' ')}
                         </button>
                       ))}
@@ -481,7 +483,7 @@ export default function VendorProfilePage() {
                           className={cn('rounded-full border px-3 py-1 text-xs transition',
                             fv.languages?.includes(l)
                               ? 'bg-[#E8C06B] border-[#E8C06B] font-semibold text-[#4A0830]'
-                              : 'border-[#E8C06B]/50 text-[#E8C06B]/70 hover:border-[#E8C06B]')}>
+                              : 'border-[#E8C06B]/50 text-[#5C0A38]/70 hover:border-[#E8C06B]')}>
                           {l}
                         </button>
                       ))}
@@ -514,9 +516,9 @@ export default function VendorProfilePage() {
               {/* ── DOCUMENTS ── */}
               {section === 'documents' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-5">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Verification Documents</h2>
-                  <p className="text-sm text-[#D4AF37]/70">Reviewed by our team — stored securely, never shared publicly.</p>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-5">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Verification Documents</h2>
+                  <p className="text-sm text-[#735334]">Reviewed by our team — stored securely, never shared publicly.</p>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={LABEL}>GSTIN (optional)</label>
                       <input {...register('gstin')} className={INPUT} placeholder="22AAAAA0000A1Z5" /></div>
@@ -539,9 +541,9 @@ export default function VendorProfilePage() {
               {/* ── BANK ── */}
               {section === 'bank' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-5">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Bank Account Details</h2>
-                  <p className="text-sm text-[#D4AF37]/70">Encrypted. Used only for payouts. Never shared with hosts.</p>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-5">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Bank Account Details</h2>
+                  <p className="text-sm text-[#735334]">Encrypted. Used only for payouts. Never shared with hosts.</p>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div><label className={LABEL}>Account Holder Name</label>
                       <input {...register('accountHolder')} className={INPUT} /></div>
@@ -562,13 +564,11 @@ export default function VendorProfilePage() {
               {/* ── AVAILABILITY ── */}
               {section === 'availability' && (
                 <motion.div variants={fadeInUp} initial="hidden" animate="visible"
-                  className="rounded-2xl border border-pichwai-gold-200/30 bg-[#4A0830] p-6 shadow-sm flex flex-col gap-5">
-                  <h2 className="font-playfair text-xl font-semibold text-[#E8C06B]">Availability Calendar</h2>
-                  <p className="text-sm text-[#D4AF37]/70">Mark dates when you&apos;re unavailable.</p>
+                  className="rounded-2xl border border-pichwai-gold-200/30 bg-white p-6 shadow-sm flex flex-col gap-5">
+                  <h2 className="font-playfair text-xl font-semibold text-[#5C0A38]">Availability Calendar</h2>
+                  <p className="text-sm text-[#735334]">Mark dates when you&apos;re unavailable.</p>
                   <div className="rounded-xl border border-pichwai-gold-100 bg-pichwai-cream-50 p-8 text-center text-pichwai-brown-400">
-                    <CalendarDays className="mx-auto mb-2 h-10 w-10 text-pichwai-gold-300" />
-                    <p className="text-sm">Full calendar management coming soon.</p>
-                    <p className="mt-1 text-xs">Mention unavailable periods in your description for now.</p>
+                    <label>Unavailable date<input type="date" className="block border rounded p-2 my-3" onChange={e=>{if(e.target.value)setValue('blockedDates',[...new Set([...(fv.blockedDates||[]),e.target.value])].sort());e.target.value=''}}/></label>{fv.blockedDates?.map(day=><button key={day} type="button" className="chip" onClick={()=>setValue('blockedDates',fv.blockedDates.filter(d=>d!==day))}>{day} ×</button>)}<p>Save changes to update date searches. Confirmed bookings also block their dates.</p>
                   </div>
                 </motion.div>
               )}

@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
 
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: INVALID_CREDS }, { status: 401 });
+    return NextResponse.json({ error: INVALID_CREDS }, { status: 400 });
   }
 
   const { email, password } = parsed.data;

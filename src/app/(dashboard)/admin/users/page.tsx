@@ -145,6 +145,12 @@ export default function AdminUsersPage() {
                       <div className="flex items-center gap-1.5">
                         <div className={`w-1.5 h-1.5 rounded-full ${u.isActive ? 'bg-green-500' : 'bg-red-400'}`} />
                         <span className="text-xs text-[var(--muted-fg)]">{u.isActive ? 'Active' : 'Inactive'}</span>
+{u.role!=='super_admin'&&<button className="text-xs underline" onClick={async()=>{
+ if(!confirm((u.isActive?'Disable sign-in for ':'Restore sign-in for ')+u.email+'?'))return
+ const res=await fetch('/api/admin/users/'+u.id,{method:'PATCH',body:JSON.stringify({isActive:!u.isActive})})
+ if(res.ok)setUsers(prev=>prev.map(p=>p.id===u.id?{...p,isActive:!p.isActive}:p))
+ else alert('Unable to update this account.')
+}}>{u.isActive?'Disable sign-in':'Enable sign-in'}</button>}
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs text-[var(--muted-fg)]">

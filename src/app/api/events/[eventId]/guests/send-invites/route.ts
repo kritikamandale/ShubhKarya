@@ -37,7 +37,7 @@ function err(msg: string, status: number) {
 }
 
 const APP_URL    = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
-const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ?? 'noreply@eventnest.in';
+const FROM_EMAIL = process.env.RESEND_FROM_EMAIL ?? 'ShubhKarya <onboarding@resend.dev>';
 
 function getResend(): Resend {
   const key = process.env.RESEND_API_KEY;
@@ -61,7 +61,7 @@ async function sendWhatsApp(
   personalMessage?: string,
 ): Promise<void> {
   const from = process.env.TWILIO_WHATSAPP_FROM ?? 'whatsapp:+14155238886';
-  const body = `🎉 *You're Invited!*\n\n*${eventTitle}*\n📅 ${eventDate}\n\n${personalMessage ? personalMessage + '\n\n' : ''}RSVP here: ${rsvpUrl}\n\n_Powered by Milap_`;
+  const body = `🎉 *You're Invited!*\n\n*${eventTitle}*\n📅 ${eventDate}\n\n${personalMessage ? personalMessage + '\n\n' : ''}RSVP here: ${rsvpUrl}\n\n_Powered by ShubhKarya_`;
   await twilioClient().messages.create({
     body,
     from,
