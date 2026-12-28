@@ -25,12 +25,7 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     title: 'ShubhKarya',
   },
-  openGraph: {
-    type: 'website',
-    siteName: 'ShubhKarya',
-    title: 'ShubhKarya — Smart Event Management',
-    description: "India's premier smart event management platform",
-  },
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

@@ -34,13 +34,14 @@ test('brand, anchors and route history', async ({ page, isMobile }) => {
           page
             .locator(href.slice(1))
             .evaluate((el) =>
-              Math.round(
+              // WebKit rounds fractional scroll offsets to device pixels.
+              Math.abs(
                 el.getBoundingClientRect().top -
-                  document.querySelector('header')!.getBoundingClientRect().bottom
+                  document.querySelector('header')!.getBoundingClientRect().bottom - 10
               )
             )
         )
-        .toBeCloseTo(10,0);
+        .toBeLessThanOrEqual(1);
     } else await top(page);
   }
   await page.goBack();
@@ -51,10 +52,17 @@ test('brand, anchors and route history', async ({ page, isMobile }) => {
   await page.waitForURL('/register');
   await top(page);
   await page.goto('/');
-  await page.locator('footer a[href="/pricing"]').click();
+  async function followFooter(href: string) {
+    const link = page.locator(`footer a[href="${href}"]`);
+    const group = page.locator('footer nav').filter({ has: page.locator(`a[href="${href}"]`) });
+    const toggle = group.getByRole('button', { expanded: false });
+    if (isMobile && await toggle.isVisible()) await toggle.click();
+    await link.click();
+  }
+  await followFooter('/pricing');
   await page.waitForURL('/pricing');
   await top(page);
-  await page.locator('footer a[href="/#faq"]').click();
+  await followFooter('/#faq');
   await page.waitForURL('/#faq');
   await expect(page.locator('#faq')).toBeInViewport();
 });
@@ -113,6 +121,7 @@ test('vendor account lifecycle and server permissions', async ({
   expect((await post('refresh', {})).status()).toBe(200);
   const previous = await playwright.request.newContext({
     baseURL,
+    ignoreHTTPSErrors: baseURL === 'https://127.0.0.1:3198',
     storageState: await context.storageState(),
   });
   await page.goto('/vendor/dashboard');

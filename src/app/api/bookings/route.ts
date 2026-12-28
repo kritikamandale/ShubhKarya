@@ -1,6 +1,6 @@
 import { getTableColumns } from 'drizzle-orm';
 import { type NextRequest } from 'next/server';
-import { eq } from 'drizzle-orm';
+import { eq, and, isNull } from 'drizzle-orm';
 import { z } from 'zod/v4';
 import { db, bookings, vendors, events, notifications, bookingStatusEnum } from '@/lib/db';
 import { cookies } from 'next/headers';
@@ -20,7 +20,7 @@ async function getAuthUser() {
 const CreateBookingSchema = z.object({
   vendorId: z.string().uuid(),
   eventId: z.string().uuid(),
-  serviceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  serviceDate: z.iso.date(),
   serviceDescription: z.string().max(2000).optional(),
   notes: z.string().max(1000).optional(),
 });
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   const [event] = await db
     .select({ hostId: events.hostId })
     .from(events)
-    .where(eq(events.id, eventId));
+    .where(and(eq(events.id, eventId), isNull(events.deletedAt)));
 
   if (!event) return Response.json({ error: 'Event not found' }, { status: 404 });
   if (event.hostId !== user.sub) {
@@ -56,33 +56,36 @@ export async function POST(req: NextRequest) {
   const [vendor] = await db
     .select({ id: vendors.id, userId: vendors.userId, businessName: vendors.businessName })
     .from(vendors)
-    .where(eq(vendors.id, vendorId));
+    .where(and(eq(vendors.id, vendorId), eq(vendors.isActive, true), isNull(vendors.deletedAt)));
 
   if (!vendor) return Response.json({ error: 'Vendor not found' }, { status: 404 });
 
-  const [booking] = await db
-    .insert(bookings)
-    .values({
-      eventId,
-      vendorId,
-      hostId: user.sub,
-      status: 'inquiry',
-      serviceDate,
-      serviceDescription,
-      notes,
-    })
-    .returning();
+  const booking = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(bookings)
+      .values({
+        eventId,
+        vendorId,
+        hostId: user.sub,
+        status: 'inquiry',
+        serviceDate,
+        serviceDescription,
+        notes,
+      })
+      .returning();
 
-  // Notify vendor
-  await db.insert(notifications).values({
-    userId: vendor.userId,
-    type: 'booking',
-    title: 'New Booking Inquiry',
-    body: `You have a new inquiry for ${serviceDate}. Please review and respond with a quote.`,
-    actionUrl: `/vendor/bookings#${booking.id}`,
-    data: { bookingId: booking.id, eventId },
+    // Notify vendor
+    await tx.insert(notifications).values({
+      userId: vendor.userId,
+      type: 'booking',
+      title: 'New Booking Inquiry',
+      body: `You have a new inquiry for ${serviceDate}. Please review and respond with a quote.`,
+      actionUrl: `/vendor/bookings#${created.id}`,
+      data: { bookingId: created.id, eventId },
+    });
+
+    return created;
   });
-
   return Response.json({ booking }, { status: 201 });
 }
 

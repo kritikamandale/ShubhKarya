@@ -15,10 +15,10 @@ export async function sendVerificationEmail(
   token: string
 ): Promise<void> {
   const resend = getResend();
-  if (!resend) return; // not configured — skip silently
+  if (!resend || !process.env.NEXT_PUBLIC_APP_URL) throw new Error('Verification email unavailable');
 
   const link = `${APP_URL}/api/auth/verify-email?token=${token}`;
-  await resend.emails.send({
+  const { error } = await resend.emails.send({
     from: FROM,
     to,
     subject: 'Verify your ShubhKarya account',
@@ -36,6 +36,7 @@ export async function sendVerificationEmail(
       </div>
     `,
   });
+  if (error) throw new Error("Account email delivery failed");
 }
 
 export async function sendPasswordResetEmail(
@@ -44,10 +45,10 @@ export async function sendPasswordResetEmail(
   token: string
 ): Promise<void> {
   const resend = getResend();
-  if (!resend) return;
+  if (!resend) throw new Error('Recovery email unavailable');
 
   const link = `${APP_URL}/reset-password?token=${token}`;
-  await resend.emails.send({
+  const { error } = await resend.emails.send({
     from: FROM,
     to,
     subject: 'Reset your ShubhKarya password',
@@ -65,6 +66,7 @@ export async function sendPasswordResetEmail(
       </div>
     `,
   });
+  if (error) throw new Error("Account email delivery failed");
 }
 
 export async function sendWelcomeEmail(to: string, name: string): Promise<void> {

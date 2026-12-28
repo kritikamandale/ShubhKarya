@@ -1,4 +1,5 @@
-import { rateLimit, RATE_LIMITS } from '@/lib/utils/rateLimit';
+import { authConfigured, unavailable } from '@/lib/auth/readiness';
+import { rateLimiter } from '@/lib/utils/rateLimit';
 import { createHash } from 'node:crypto';
 import { clientIP } from '@/lib/auth/request';
 import { NextRequest, NextResponse } from 'next/server';
@@ -10,7 +11,6 @@ import { registerSchema } from '@/lib/validators/auth.schema';
 import { sendVerificationEmail } from '@/lib/resend/client';
 import { sendPhoneOTP, generateOTP } from '@/lib/twilio/client';
 
-const limit = rateLimit(RATE_LIMITS.register);
 export async function POST(request: NextRequest) {
   try {
     const ip = clientIP(request);
@@ -36,6 +36,9 @@ export async function POST(request: NextRequest) {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPhone = phone.trim();
 
+    if (!authConfigured()) return unavailable();
+    const limited = await rateLimiter('register', request);
+    if (limited) return limited;
     const existing = await db
       .select({ id: users.id })
       .from(users)
@@ -49,8 +52,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const limited = limit(request);
-    if (limited) return limited;
     const [passwordHash, verificationToken, otp] = await Promise.all([
       bcrypt.hash(password, 12),
       Promise.resolve(nanoid(64)),
@@ -88,11 +89,12 @@ export async function POST(request: NextRequest) {
       });
       return created;
     });
-    await Promise.allSettled([
+    const delivery = await Promise.allSettled([
       sendVerificationEmail(newUser.email, newUser.fullName, verificationToken),
       sendPhoneOTP('+91' + cleanPhone, otp),
     ]);
 
+    if (delivery.some(result => result.status === 'rejected')) console.error('Registration message delivery failed');
     return NextResponse.json(
       { success: true, message: 'Account created successfully.' },
       { status: 201 }
@@ -103,6 +105,7 @@ export async function POST(request: NextRequest) {
         { error: 'An account with these details already exists.' },
         { status: 409 }
       );
-    return NextResponse.json({ error: 'Registration failed' }, { status: 500 });
+    console.error('Registration database operation failed');
+    return unavailable();
   }
 }

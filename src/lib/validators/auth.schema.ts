@@ -33,6 +33,7 @@ export const RegisterSchema = z.object({
     ),
   email: z
     .string()
+    .trim()
     .email('Invalid email address')
     .max(255, 'Email must be under 255 characters')
     .transform((s) => s.toLowerCase().trim()),

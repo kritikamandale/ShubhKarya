@@ -7,6 +7,8 @@ export const redis =
   new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
     maxRetriesPerRequest: 3,
     retryStrategy: (times) => !process.env.REDIS_URL ? null : Math.min(times * 50, 2000),
+    connectTimeout: 3000,
+    commandTimeout: 3000,
     lazyConnect: true,
   });
 
@@ -45,10 +47,16 @@ export async function cacheDel(...keys: string[]): Promise<void> {
   }
 }
 
+export async function invalidateVendorListings() {
+  if (!process.env.REDIS_URL) return;
+  try {
+    await redis.incr('vendor-list-version');
+  } catch {
+    console.error('Vendor list cache invalidation failed');
+  }
+}
+
 export function vendorCacheKey(query: Record<string, unknown>): string {
-  const sorted = Object.keys(query)
-    .sort()
-    .map((k) => `${k}=${query[k] ?? ''}`)
-    .join('&');
+  const sorted = JSON.stringify(query, Object.keys(query).sort());
   return `vendors:${Buffer.from(sorted).toString('base64url')}`;
 }

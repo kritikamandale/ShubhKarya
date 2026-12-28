@@ -47,13 +47,13 @@ export async function requestNotificationPermission(): Promise<string | null> {
     const token = await getToken(msg, { vapidKey });
 
     // Persist to backend
-    await fetch('/api/notifications/token', {
+    const response = await fetch('/api/notifications/token', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ fcmToken: token }),
+      body:    JSON.stringify({ token }),
     });
 
-    return token;
+    return response.ok ? token : null;
   } catch {
     return null;
   }

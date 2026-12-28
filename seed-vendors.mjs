@@ -2,7 +2,8 @@ import pg from 'pg';
 import { randomUUID } from 'crypto';
 
 const { Pool } = pg;
-const pool = new Pool({ connectionString: "postgresql://postgres.uvdmuzunnkjbsbhxlquj:Pan02da%23Pcmb@aws-1-ap-southeast-2.pooler.supabase.com:6543/postgres" });
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 const categories = [
   'catering','photography','decoration','venue','entertainment','music',
@@ -73,7 +74,7 @@ async function seedVendors() {
       for (let i = 1; i <= 2; i++) {
         const businessName = namesByCategory[cat][i-1];
         const imageCat = imageMap[cat] || cat;
-        const coverImageUrl = `/images/vendors/${imageCat}.png`;
+        const coverImageUrl = `/images/vendors/${imageCat}.webp`;
 
         vendorsToInsert.push([
           randomUUID(),

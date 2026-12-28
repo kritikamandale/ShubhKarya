@@ -61,7 +61,8 @@ async function redisCheck(
   pipeline.pexpire(key, cfg.windowMs);
   const results = await pipeline.exec();
 
-  const count = (results?.[2]?.[1] as number) ?? 1;
+  if (!results || results.some(entry => entry?.[0]) || typeof results[2]?.[1] !== 'number') throw new Error('Rate limit unavailable');
+  const count = results[2][1];
   return {
     allowed: count <= cfg.max,
     remaining: Math.max(0, cfg.max - count),
@@ -96,7 +97,7 @@ export async function rateLimiter(
 
   let result: { allowed: boolean; remaining: number; resetAt: number };
   try {
-    result = await redisCheck(key, cfg);
+    result = process.env.REDIS_URL ? await redisCheck(key, cfg) : memoryCheck(key, cfg);
   } catch {
     result = memoryCheck(key, cfg);
   }

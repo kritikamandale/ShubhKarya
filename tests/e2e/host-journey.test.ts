@@ -115,6 +115,8 @@ test.describe('Health check', () => {
     const body = await res.json();
     expect(body.status).toMatch(/healthy|degraded/);
     expect(body.timestamp).toBeTruthy();
+    expect(body.checks.database).toBe('ok');
+    expect(body.checks.auth).toBe('ok');
   });
 });
 
@@ -127,7 +129,6 @@ test.describe('Vendor listing (public)', () => {
 
   test('API vendors endpoint is accessible without auth', async ({ request }) => {
     const res = await request.get('/api/vendors');
-    // Public endpoint — 200 or 401 (if requires auth per implementation)
-    expect([200, 401]).toContain(res.status());
+    expect(res.status()).toBe(200);
   });
 });

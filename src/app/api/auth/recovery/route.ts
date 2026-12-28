@@ -1,4 +1,4 @@
-import { NextRequest, after } from 'next/server';
+import { NextRequest } from 'next/server';
 import { db, users, userSessions } from '@/lib/db';
 import { eq, sql, and, isNull } from 'drizzle-orm';
 import { randomBytes, createHash } from 'node:crypto';
@@ -42,19 +42,22 @@ export async function POST(req: NextRequest) {
       { error: 'Password recovery email is currently unavailable.' },
       { status: 503 }
     );
-  after(async () => {
+  try {
     const [user] = await db
       .select({ id: users.id, email: users.email })
       .from(users)
       .where(
         and(eq(users.email, parsed.data.email), eq(users.isActive, true), isNull(users.deletedAt))
       );
-    if (!user) return;
+    if (!user) return Response.json({ success: true });
     const token = randomBytes(32).toString('hex');
     await db.execute(
       sql`insert into password_resets(user_id,digest,expires_at) values (${user.id},${digest(token)},now()+interval '1 hour') on conflict(user_id) do update set digest=excluded.digest,expires_at=excluded.expires_at`
     );
     await sendPasswordResetEmail(user.email, 'there', token);
-  });
+  } catch {
+    console.error('Password recovery failed');
+    return Response.json({ error: 'Password recovery is temporarily unavailable.' }, { status: 503 });
+  }
   return Response.json({ success: true });
 }

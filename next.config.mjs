@@ -18,7 +18,7 @@ const nextConfig = {
   turbopack: {},
 
   experimental: {
-    serverActions: { allowedOrigins: ['localhost:3000'] },
+
 
     // Tree-shake large icon / animation packages on a per-import basis.
     optimizePackageImports: [
@@ -60,8 +60,19 @@ const nextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
 
+  async rewrites() {
+    return ['events', 'vendors'].map(group => ({
+      source: '/images/' + group + '/:name.png',
+      destination: '/images/' + group + '/:name.webp',
+    }));
+  },
+
   async headers() {
     return [
+      {
+        source: '/shubhkarya-social.jpg',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' }],
+      },
       {
         source: '/(.*)',
         headers: [

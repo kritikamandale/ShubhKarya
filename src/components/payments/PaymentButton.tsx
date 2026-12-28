@@ -113,7 +113,7 @@ export function PaymentButton({
           currency:    'INR',
           name:        'ShubhKarya',
           description,
-          image:       '/logo.png',
+          image:       '/icons/icon-192x192.png',
           order_id:    orderId,
           prefill:     prefill ?? {},
           theme:       { color: '#C9933A' },
