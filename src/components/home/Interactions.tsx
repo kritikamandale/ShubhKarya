@@ -1,6 +1,6 @@
 'use client';
 import { motion, useReducedMotion } from 'framer-motion';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import useSWR from 'swr';
 import { VendorCard, type VendorCardData } from '@/components/vendors/VendorCard';
@@ -46,6 +46,7 @@ export function Rail({ children, title }: { children: React.ReactNode; title: st
   );
 }
 export function Vendors() {
+  const anchorHandled = useRef(false);
   const { data, error, mutate, isValidating } = useSWR<VendorCardData[]>(
     '/api/vendors?limit=3',
     async (url) => {
@@ -55,6 +56,29 @@ export function Vendors() {
     },
     { shouldRetryOnError: false }
   );
+
+  // WebKit can position a fragment before the three vendor placeholders collapse.
+  // Only correct the initial landing, never a later refresh or a manual scroll.
+  const settled = Boolean(data || error);
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (anchorHandled.current || !['#faq', '#how'].includes(hash)) return;
+    const cancel = () => { anchorHandled.current = true; };
+    const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    inputs.forEach((event) => window.addEventListener(event, cancel, { passive: true }));
+    let disposed = false;
+    if (settled) {
+      void document.fonts.ready.then(() => {
+        if (disposed || anchorHandled.current || window.location.hash !== hash) return;
+        anchorHandled.current = true;
+        document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      });
+    }
+    return () => {
+      disposed = true;
+      inputs.forEach((event) => window.removeEventListener(event, cancel));
+    };
+  }, [settled]);
 
   if (error) {
     return (
