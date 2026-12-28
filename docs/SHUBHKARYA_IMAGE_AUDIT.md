@@ -74,3 +74,11 @@
 | public/vercel.svg | svg | 1155×1000 | 128 | 128 | No static reference | Retained |
 | public/window.svg | svg | 16×16 | 385 | 385 | No static reference | Retained |
 | src/app/favicon.ico | ico | 16×16 | 25215 | 25215 | App icon | Retained |
+
+## FIXED AND VERIFIED locally
+
+Next Image still negotiates AVIF and WebP. Mobile and desktop Chromium selected 640 and 1920 pixel hero candidates with high priority. Both samples had 43 lazy images, no missing homepage alt attributes, no image response errors during the sample and no horizontal overflow. Reviewed the occasion contact sheet, hero, social JPEG and a sample vendor conversion visually. Converted sources retained their pixel dimensions. Corrected the checkout and push icon references. Old vendor and event PNG URLs use Next rewrites for stored references. The venue PNG request returned WebP with status 200. See the technical SEO audit for loading metrics.
+
+## BLOCKED BY EXTERNAL CONFIGURATION
+
+Hosted vendor galleries and remote Cloudinary delivery require the real configured dataset. The four zero-byte decorative SVG placeholders had no active usage identified. No original artwork was available for those files.

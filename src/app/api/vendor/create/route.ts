@@ -1,3 +1,4 @@
+import { invalidateVendorListings } from '@/lib/redis/client';
 import { type NextRequest } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
     })
     .returning();
 
+  await invalidateVendorListings();
   // Async — don't block response
   upsertVendorEmbedding(vendor as unknown as Vendor).catch(() => null);
 

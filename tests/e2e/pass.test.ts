@@ -66,7 +66,7 @@ test('create, export and track an event with separate public and vendor sessions
   await page.getByLabel('Planning started').click();
   expect((await updated).ok()).toBeTruthy();
   await expect(page.getByText(/29% of milestones/).first()).toBeVisible();
-  const visitor = await browser.newPage({ baseURL });
+  const visitor = await browser.newPage({ baseURL, ignoreHTTPSErrors: baseURL === 'https://127.0.0.1:3198' });
   await visitor.goto(qr!);
   await expect(visitor.getByLabel('Planning started')).toBeChecked();
   const summary = await (

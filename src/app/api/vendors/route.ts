@@ -23,10 +23,16 @@ export async function GET(request: NextRequest) {
   const verified = searchParams.get('verified') === 'true';
   const cursor = searchParams.get('cursor') ?? undefined;
   const limit = Math.min(Number(searchParams.get('limit') ?? PAGE_SIZE), 50);
-  if (!Number.isInteger(limit) || limit < 1 ||
-      [minPrice,maxPrice,minRating].some(n => n !== undefined && (!Number.isFinite(n) || n < 0)) ||
-      (minRating ?? 0) > 5 || (minPrice ?? 0) > (maxPrice ?? Infinity))
-    return Response.json({error:'Invalid vendor filters'}, {status:400});
+  if (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    [minPrice, maxPrice, minRating].some(
+      (n) => n !== undefined && (!Number.isFinite(n) || n < 0)
+    ) ||
+    (minRating ?? 0) > 5 ||
+    (minPrice ?? 0) > (maxPrice ?? Infinity)
+  )
+    return Response.json({ error: 'Invalid vendor filters' }, { status: 400 });
   const sortBy = searchParams.get('sortBy') ?? 'relevance';
 
   const date = searchParams.get('date');
@@ -52,7 +58,8 @@ export async function GET(request: NextRequest) {
     limit,
     sortBy,
   };
-  const cacheKey = vendorCacheKey(queryParams as Record<string, unknown>);
+  const generation = date ? null : await cacheGet<number>('vendor-list-version');
+  const cacheKey = vendorCacheKey({ ...queryParams, generation });
 
   const cached = date ? null : await cacheGet(cacheKey);
   if (cached && !date) {
@@ -87,37 +94,38 @@ export async function GET(request: NextRequest) {
 
   const conditions = [...baseConditions];
 
-  // Cursor-based pagination using createdAt + id
+  // Keep the existing opaque date|id cursor, but use the requested sort and a unique tie-breaker.
+  const price = sql`coalesce(price_starting_from, 'Infinity'::numeric)`;
+  const rank =
+    sortBy === 'priceAsc' || sortBy === 'priceDesc'
+      ? [price]
+      : sortBy === 'reviews'
+        ? [sql`total_reviews`]
+        : sortBy === 'rating'
+          ? [sql`average_rating`, sql`total_reviews`]
+          : [sql`is_featured`, sql`average_rating`, sql`total_reviews`];
+  const keys = [...rank, sql`created_at`, sql`id`];
+  const columns = sql.join(keys, sql`, `);
+  const ascending = sortBy === 'priceAsc';
+  const orderClause = keys.map((column) => (ascending ? asc(column) : desc(column)));
   if (cursor) {
     try {
       const [cursorDate, cursorId] = Buffer.from(cursor, 'base64url').toString().split('|');
-      if (!cursorDate || new Date(cursorDate).toISOString() !== cursorDate ||
-          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(cursorId))
+      if (
+        !cursorDate ||
+        new Date(cursorDate).toISOString() !== cursorDate ||
+        !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(cursorId)
+      )
         throw new Error('Invalid cursor');
       conditions.push(
-        sql`(${vendors.createdAt}, ${vendors.id}) < (${cursorDate}::timestamptz, ${cursorId}::uuid)`
+        sql`(${columns}) ${ascending ? sql`>` : sql`<`} (select ${columns} from vendors where id = ${cursorId}::uuid)`
       );
     } catch {
-      return Response.json({error:'Invalid cursor'}, {status:400});
+      return Response.json({ error: 'Invalid cursor' }, { status: 400 });
     }
   }
 
   const where = and(...conditions);
-
-  const orderClause = (() => {
-    switch (sortBy) {
-      case 'rating':
-        return [desc(vendors.averageRating), desc(vendors.totalReviews)];
-      case 'priceAsc':
-        return [asc(vendors.priceStartingFrom)];
-      case 'priceDesc':
-        return [desc(vendors.priceStartingFrom)];
-      case 'reviews':
-        return [desc(vendors.totalReviews)];
-      default:
-        return [desc(vendors.isFeatured), desc(vendors.averageRating), desc(vendors.totalReviews)];
-    }
-  })();
 
   try {
     const rows = await db

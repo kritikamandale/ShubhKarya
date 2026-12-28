@@ -16,3 +16,9 @@ Next 16.2.9 App Router, React 19.2.4, strict TypeScript, Tailwind, brand and acc
 - GitHub workflow targets main production on push. CI uses uninitialized databases and installs Chromium alone for two browser projects. No production release until backup, migration, authentication and external checks pass.
 
 See companion reports for implemented changes and evidence.
+
+## Implementation and validation
+
+GitHub run 52150950518 failed specifically at the high and critical npm audit gate. The local baseline had 21 high and 3 critical findings. After Next 16.5.3, Firebase 13, next-cloudinary 7 and transitive updates the same threshold passed with 0 high, 0 critical and 22 moderate findings in test and migration tooling. The clean-install dry run passed. Updated CI to Node 24. No dependency audit threshold was relaxed. GitHub run 52203747252 passed the original quality job and reached a previously skipped unit coverage failure. Added account, provider boundary, catalog, asset, validation and privacy tests against the unchanged Jest thresholds. CI initializes separate local databases and fresh keys, runs browser projects independently and uses short-lived loopback HTTPS for Secure cookies. Production deployment stays gated to main.
+
+Local production build and type checking passed. Desktop Chromium passed 17 tests. WebKit over plain HTTP withheld Secure cookies. Over HTTPS it passed account and Event Pass journeys. The footer test needed to open the mobile accordion before following links. See the latest repair branch Actions run for final CI results. Production remains blocked pending the deployment guide checks.

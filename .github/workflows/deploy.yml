@@ -15,9 +15,9 @@ jobs:
     name: Lint, Type-check & Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -70,9 +70,9 @@ jobs:
       NODE_ENV: test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -89,7 +89,7 @@ jobs:
         run: node tests/setup-postgres.mjs
 
       - name: Run unit tests with coverage
-        run: npm run test:unit -- --coverage --ci
+        run: npm run test:unit -- --ci --runInBand
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v3
@@ -98,13 +98,21 @@ jobs:
           fail_ci_if_error: false
 
       - name: Run integration tests
-        run: npm run test:integration
+        run: npm run test:integration -- --runInBand
 
   # ───────────────────────────────────────────────────────────────────────────
   e2e:
     name: E2E Tests (Playwright)
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            project: chromium
+          - browser: webkit
+            project: Mobile Safari
 
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eventnest_test
@@ -128,9 +136,9 @@ jobs:
         ports: ['6379:6379']
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -147,7 +155,7 @@ jobs:
         run: node tests/setup-postgres.mjs
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Build application
         run: npm run build
@@ -155,13 +163,15 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/eventnest_test
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_LOCAL_TLS: '1'
+        run: npm run test:e2e -- --project="${{ matrix.project }}"
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 7
 
@@ -173,7 +183,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: amondnet/vercel-action@v25
         with:

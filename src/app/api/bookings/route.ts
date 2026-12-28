@@ -60,29 +60,29 @@ export async function POST(req: NextRequest) {
 
   if (!vendor) return Response.json({ error: 'Vendor not found' }, { status: 404 });
 
-  const booking = await db.transaction(async tx => {
-  const [created] = await tx
-    .insert(bookings)
-    .values({
-      eventId,
-      vendorId,
-      hostId: user.sub,
-      status: 'inquiry',
-      serviceDate,
-      serviceDescription,
-      notes,
-    })
-    .returning();
+  const booking = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(bookings)
+      .values({
+        eventId,
+        vendorId,
+        hostId: user.sub,
+        status: 'inquiry',
+        serviceDate,
+        serviceDescription,
+        notes,
+      })
+      .returning();
 
-  // Notify vendor
-  await tx.insert(notifications).values({
-    userId: vendor.userId,
-    type: 'booking',
-    title: 'New Booking Inquiry',
-    body: `You have a new inquiry for ${serviceDate}. Please review and respond with a quote.`,
-    actionUrl: `/vendor/bookings#${created.id}`,
-    data: { bookingId: created.id, eventId },
-  });
+    // Notify vendor
+    await tx.insert(notifications).values({
+      userId: vendor.userId,
+      type: 'booking',
+      title: 'New Booking Inquiry',
+      body: `You have a new inquiry for ${serviceDate}. Please review and respond with a quote.`,
+      actionUrl: `/vendor/bookings#${created.id}`,
+      data: { bookingId: created.id, eventId },
+    });
 
     return created;
   });

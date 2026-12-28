@@ -14,11 +14,7 @@ export async function proxy(request: NextRequest) {
   for (const key of ['x-user-id', 'x-user-role', 'x-user-email']) headers.delete(key);
   const forward = () => NextResponse.next({ request: { headers } });
   const api = path.startsWith('/api/');
-  if (
-    path === '/api/payments/webhook' ||
-    path === '/api/track-event' ||
-    path === '/api/health'
-  )
+  if (path === '/api/payments/webhook' || path === '/api/track-event' || path === '/api/health')
     return forward();
   if (
     api &&
@@ -34,12 +30,15 @@ export async function proxy(request: NextRequest) {
   let session;
   try {
     session = await resolveSession(
-    request.cookies.get('milap_session')?.value,
-    request.cookies.get('milap_refresh')?.value
-  );
+      request.cookies.get('milap_session')?.value,
+      request.cookies.get('milap_refresh')?.value
+    );
   } catch {
     console.error('Session lookup failed');
-    return NextResponse.json({error:'Account services temporarily unavailable'}, { status:503 });
+    return NextResponse.json(
+      { error: 'Account services temporarily unavailable' },
+      { status: 503 }
+    );
   }
   const user = session?.user;
   if (!session || !user) {

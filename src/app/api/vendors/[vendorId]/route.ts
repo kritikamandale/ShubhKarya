@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { db, vendors } from '@/lib/db';
 import { publicVendor } from '@/lib/db/publicVendor';
-import { cacheDel } from '@/lib/redis/client';
+import { invalidateVendorListings } from '@/lib/redis/client';
 import { upsertVendorEmbedding } from '@/lib/pinecone/embeddings';
 import { cookies } from 'next/headers';
 import { verifyAccessToken } from '@/lib/auth/jwt';
@@ -62,7 +62,7 @@ export async function PATCH(
     .where(eq(vendors.id, vendorId))
     .returning();
 
-  await cacheDel('vendors:*');
+  await invalidateVendorListings();
 
   if (updated) {
     upsertVendorEmbedding(updated as unknown as Vendor).catch(() => null);
