@@ -1,3 +1,4 @@
+import { authConfigured, unavailable } from '@/lib/auth/readiness';
 import { clientIP } from '@/lib/auth/request';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
@@ -5,20 +6,19 @@ import { eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { db, users, auditLogs } from '@/lib/db';
 import { loginSchema } from '@/lib/validators/auth.schema';
-import { rateLimit } from '@/lib/utils/rateLimit';
+import { rateLimiter } from '@/lib/utils/rateLimit';
 import { createSession, setSessionCookies, setCSRFCookie } from '@/lib/auth/session';
 import type { UserRole } from '@/types/auth.types';
 
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 30 * 60 * 1000; // 30 minutes
 
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
 
 // Generic error for any credential failure — prevents account enumeration
 const INVALID_CREDS = 'Invalid credentials';
 
 export async function POST(request: NextRequest) {
-  const limited = limiter(request);
+  const limited = await rateLimiter('login', request);
   if (limited) return limited;
 
   const ip = clientIP(request);
@@ -39,6 +39,16 @@ export async function POST(request: NextRequest) {
   const { email, password } = parsed.data;
   const cleanEmail = email.trim().toLowerCase();
 
+  if (!authConfigured()) return unavailable();
+  try {
+    return await authenticate(cleanEmail, password, ip, userAgent);
+  } catch {
+    console.error('Login database or session operation failed');
+    return unavailable();
+  }
+}
+
+async function authenticate(cleanEmail: string, password: string, ip?: string, userAgent?: string) {
   const [user] = await db.select().from(users).where(eq(users.email, cleanEmail)).limit(1);
 
   // Account doesn't exist — return same error, constant-time-safe by doing a dummy compare
@@ -100,13 +110,12 @@ export async function POST(request: NextRequest) {
       .where(eq(users.id, user.id)),
   ]);
 
+  await writeAuditLog(user.id, ip, userAgent, true);
   await setSessionCookies(accessToken, refreshToken);
 
   // CSRF token — double-submit pattern
   const csrfToken = nanoid(32);
   await setCSRFCookie(csrfToken);
-
-  await writeAuditLog(user.id, ip, userAgent, true);
 
   const publicUser = {
     id: user.id,

@@ -17,7 +17,6 @@ export async function proxy(request: NextRequest) {
   if (
     path === '/api/payments/webhook' ||
     path === '/api/track-event' ||
-    path === '/api/auth/refresh' ||
     path === '/api/health'
   )
     return forward();
@@ -27,16 +26,23 @@ export async function proxy(request: NextRequest) {
     request.headers.get('sec-fetch-site') === 'cross-site'
   )
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (path === '/api/auth/refresh') return forward();
   const authPage = ['/login', '/register', '/forgot-password'].includes(path);
   const area = path.split('/')[1] as keyof typeof roles;
   const required = Object.hasOwn(roles, area) ? roles[area] : undefined;
   if (!api && !required && !authPage) return forward();
-  const session = await resolveSession(
+  let session;
+  try {
+    session = await resolveSession(
     request.cookies.get('milap_session')?.value,
     request.cookies.get('milap_refresh')?.value
   );
+  } catch {
+    console.error('Session lookup failed');
+    return NextResponse.json({error:'Account services temporarily unavailable'}, { status:503 });
+  }
   const user = session?.user;
-  if (!user) {
+  if (!session || !user) {
     if (required) {
       const login = new URL('/login', request.url);
       login.searchParams.set('returnUrl', path + search);

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import slugify from 'slugify';
 import { nanoid } from 'nanoid';
-import { db, vendors } from '@/lib/db';
+import { db, vendors, vendorCategoryEnum } from '@/lib/db';
 import { cookies } from 'next/headers';
 import { verifyAccessToken } from '@/lib/auth/jwt';
 import { upsertVendorEmbedding } from '@/lib/pinecone/embeddings';
@@ -11,7 +11,7 @@ import type { Vendor } from '@/types/vendor.types';
 
 const CreateVendorSchema = z.object({
   businessName:     z.string().min(2).max(255),
-  category:         z.string(),
+  category:         z.enum(vendorCategoryEnum.enumValues),
   tagline:          z.string().max(255).optional(),
   description:      z.string().max(5000).optional(),
   city:             z.string().min(1),
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   const [existing] = await db.select({ id: vendors.id }).from(vendors).where(eq(vendors.userId, user.sub));
   if (existing) return Response.json({ error: 'Vendor profile already exists', vendorId: existing.id }, { status: 409 });
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
   const parsed = CreateVendorSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json({ error: 'Validation failed', issues: parsed.error.issues }, { status: 422 });
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       userId:  user.sub,
       businessName,
       slug,
-      category: rest.category as never,
+      category: rest.category,
       tagline:  rest.tagline ?? null,
       description: rest.description ?? null,
       city:     rest.city,

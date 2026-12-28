@@ -1,3 +1,5 @@
+import { pageMetadata } from '@/lib/seo';
+export const metadata = pageMetadata('/about', 'About us', 'Learn how ShubhKarya brings family traditions, rituals and local event planning together.');
 import Link from 'next/link';
 import Image from 'next/image';
 export default function About() {
@@ -8,6 +10,7 @@ export default function About() {
           src="/images/occasions/diya.webp"
           width={758}
           height={502}
+          sizes="(max-width:760px) 95vw, 46vw"
           className="picture"
           alt="Brass diya among fresh roses"
         />

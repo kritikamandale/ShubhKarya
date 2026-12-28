@@ -1,3 +1,4 @@
+import { authConfigured } from '@/lib/auth/readiness';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { sql } from 'drizzle-orm';
@@ -8,11 +9,12 @@ export const runtime = 'nodejs';
 
 export async function GET() {
   const checks: Record<string, 'ok' | 'error'> = {};
+  checks.auth = authConfigured() ? 'ok' : 'error';
   const details: Record<string, string> = {};
 
   // ── Database ────────────────────────────────────────────────────────────────
   try {
-    await db.execute(sql`SELECT 1`);
+    await db.execute(sql`SELECT u.password_hash, s.refresh_token_hash, e.pass_code, e.milestones, r.digest, a.action, v.slug, b.service_date FROM users u, user_sessions s, events e, password_resets r, audit_logs a, vendors v, bookings b LIMIT 0`);
     checks.database = 'ok';
   } catch (err) {
     checks.database = 'error';
@@ -21,6 +23,7 @@ export async function GET() {
 
   // ── Redis ───────────────────────────────────────────────────────────────────
   try {
+    if (!process.env.REDIS_URL) throw new Error('Redis URL is unset');
     const pong = await redis.ping();
     checks.redis = pong === 'PONG' ? 'ok' : 'error';
   } catch (err) {

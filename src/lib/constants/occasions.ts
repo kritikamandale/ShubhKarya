@@ -1,3 +1,19 @@
+const descriptions: Record<string,string> = {
+  wedding:'Bride and groom making an offering at the wedding fire',
+  engagement:'Engagement ring being placed on a finger',
+  haldi:'Friends applying turmeric to the bride at her haldi',
+  mehendi:'Intricate bridal henna on both hands',
+  sangeet:'Family dancing together at a sangeet',
+  reception:'Newlyweds seated against a floral reception backdrop',
+  roka:'An elder blessing the couple at their roka',
+  anniversary:'Couple laughing together in anniversary garlands',
+  birthday:'Family watching a child blow out birthday candles',
+  babyshower:'Expectant mother surrounded by family at her baby shower',
+  naamkaran:'Parents beside a flower-trimmed cradle at a naming ceremony',
+  puja:'Ganesha idol surrounded by flowers and lamps',
+  housewarming:'Woman entering a flower-decorated home for griha pravesh',
+  festive:'Woman lighting diyas around a floral rangoli',
+};
 export const occasions = [
   [
     'wedding',
@@ -110,6 +126,7 @@ export const occasions = [
   story,
   services,
   type: type || key,
+  alt: descriptions[key] ?? name,
   photo: '/images/occasions/' + key + '.webp',
 }));
 export const services = {

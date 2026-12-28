@@ -1,6 +1,7 @@
 import { type NextRequest } from 'next/server';
-import { eq, and, desc,isNull } from 'drizzle-orm';
-import { db, vendors, vendorReviews, users } from '@/lib/db';
+import { eq } from 'drizzle-orm';
+import { db, vendors } from '@/lib/db';
+import { publicVendor } from '@/lib/db/publicVendor';
 import { cacheDel } from '@/lib/redis/client';
 import { upsertVendorEmbedding } from '@/lib/pinecone/embeddings';
 import { cookies } from 'next/headers';
@@ -20,47 +21,9 @@ export async function GET(
 ) {
   const { vendorId } = await params;
 
-  const isUuid = /^[0-9a-f-]{36}$/.test(vendorId);
-  const condition = isUuid
-    ? eq(vendors.id, vendorId)
-    : eq(vendors.slug, vendorId);
-
   try {
-    const [vendor] = await db
-      .select()
-      .from(vendors)
-      .where(and(condition, eq(vendors.isActive, true), isNull(vendors.deletedAt)));
-
-    if (!vendor) {
-      return Response.json({ error: 'Vendor not found' }, { status: 404 });
-    }
-
-    const reviews = await db
-      .select({
-        id:               vendorReviews.id,
-        rating:           vendorReviews.rating,
-        title:            vendorReviews.title,
-        reviewText:       vendorReviews.reviewText,
-        isVerifiedBooking:vendorReviews.isVerifiedBooking,
-        vendorResponse:   vendorReviews.vendorResponse,
-        createdAt:        vendorReviews.createdAt,
-        reviewerName:     users.fullName,
-        reviewerAvatar:   users.avatarUrl,
-      })
-      .from(vendorReviews)
-      .leftJoin(users, eq(vendorReviews.reviewerId, users.id))
-      .where(
-        and(
-          eq(vendorReviews.vendorId, vendor.id),
-          eq(vendorReviews.isPublished, true),
-        ),
-      )
-      .orderBy(desc(vendorReviews.createdAt))
-      .limit(20);
-
-    const metadataObj = (vendor.metadata ?? {}) as Record<string, unknown>;
-    const { eventTypes, languages, serviceAreas, gallery } = metadataObj;
-    return Response.json({ vendor: { ...vendor, metadata: { eventTypes, languages, serviceAreas, gallery } }, reviews });
+    const profile = await publicVendor(vendorId);
+    return profile ? Response.json(profile) : Response.json({error:'Vendor not found'}, {status:404});
   } catch (err) {
     console.error('[GET /api/vendors/[vendorId]] Database error:', err instanceof Error ? err.message : err);
     return Response.json(

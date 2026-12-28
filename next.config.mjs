@@ -18,7 +18,7 @@ const nextConfig = {
   turbopack: {},
 
   experimental: {
-    serverActions: { allowedOrigins: ['localhost:3000'] },
+
 
     // Tree-shake large icon / animation packages on a per-import basis.
     optimizePackageImports: [
@@ -58,6 +58,13 @@ const nextConfig = {
     ],
     // Use AVIF first for ~50 % smaller files vs WebP on supporting browsers.
     formats: ['image/avif', 'image/webp'],
+  },
+
+  async rewrites() {
+    return ['events', 'vendors'].map(group => ({
+      source: '/images/' + group + '/:name.png',
+      destination: '/images/' + group + '/:name.webp',
+    }));
   },
 
   async headers() {

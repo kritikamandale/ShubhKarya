@@ -23,6 +23,10 @@ export async function GET(request: NextRequest) {
   const verified = searchParams.get('verified') === 'true';
   const cursor = searchParams.get('cursor') ?? undefined;
   const limit = Math.min(Number(searchParams.get('limit') ?? PAGE_SIZE), 50);
+  if (!Number.isInteger(limit) || limit < 1 ||
+      [minPrice,maxPrice,minRating].some(n => n !== undefined && (!Number.isFinite(n) || n < 0)) ||
+      (minRating ?? 0) > 5 || (minPrice ?? 0) > (maxPrice ?? Infinity))
+    return Response.json({error:'Invalid vendor filters'}, {status:400});
   const sortBy = searchParams.get('sortBy') ?? 'relevance';
 
   const date = searchParams.get('date');
@@ -67,7 +71,7 @@ export async function GET(request: NextRequest) {
   if (category) baseConditions.push(eq(vendors.category, category as never));
   if (city) baseConditions.push(ilike(vendors.city, `%${city}%`));
   if (minPrice) baseConditions.push(gte(vendors.priceStartingFrom, String(minPrice)));
-  if (maxPrice) baseConditions.push(lte(vendors.priceStartingFrom, String(maxPrice)));
+  if (maxPrice !== undefined) baseConditions.push(lte(vendors.priceStartingFrom, String(maxPrice)));
   if (minRating) baseConditions.push(gte(vendors.averageRating, String(minRating)));
   if (verified) baseConditions.push(eq(vendors.isVerified, 'verified'));
 
@@ -87,11 +91,14 @@ export async function GET(request: NextRequest) {
   if (cursor) {
     try {
       const [cursorDate, cursorId] = Buffer.from(cursor, 'base64url').toString().split('|');
+      if (!cursorDate || new Date(cursorDate).toISOString() !== cursorDate ||
+          !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(cursorId))
+        throw new Error('Invalid cursor');
       conditions.push(
         sql`(${vendors.createdAt}, ${vendors.id}) < (${cursorDate}::timestamptz, ${cursorId}::uuid)`
       );
     } catch {
-      // malformed cursor — ignore
+      return Response.json({error:'Invalid cursor'}, {status:400});
     }
   }
 

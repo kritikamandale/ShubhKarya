@@ -12,6 +12,7 @@ function Hero() {
         src="/images/hero/vivaah.webp"
         alt="Newlyweds in rose garlands beneath a marigold mandap"
         fill
+        fetchPriority="high"
         priority
         sizes="100vw"
       />
@@ -109,7 +110,7 @@ export default function Home() {
               <div className="picture">
                 <Image
                   src={o.photo}
-                  alt={o.name + ' ceremony'}
+                  alt={o.alt}
                   width={758}
                   height={502}
                   sizes="(max-width:760px) 95vw, 46vw"
@@ -133,7 +134,7 @@ export default function Home() {
         <Rail key={i} title={i ? 'Family favourites' : 'Featured celebrations'}>
           {group.map((o) => (
             <a href={'#' + o.key} key={o.key}>
-              <Image src={o.photo} alt={o.name} width={758} height={502} />
+              <Image src={o.photo} alt="" sizes="(max-width:480px) 78vw, 360px" width={758} height={502} />
               <h3>{o.name}</h3>
               <p>{o.intro}</p>Explore →
             </a>
