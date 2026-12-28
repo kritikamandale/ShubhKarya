@@ -34,13 +34,14 @@ test('brand, anchors and route history', async ({ page, isMobile }) => {
           page
             .locator(href.slice(1))
             .evaluate((el) =>
-              Math.round(
+              // WebKit rounds fractional scroll offsets to device pixels.
+              Math.abs(
                 el.getBoundingClientRect().top -
-                  document.querySelector('header')!.getBoundingClientRect().bottom
+                  document.querySelector('header')!.getBoundingClientRect().bottom - 10
               )
             )
         )
-        .toBeCloseTo(10,0);
+        .toBeLessThanOrEqual(1);
     } else await top(page);
   }
   await page.goBack();
