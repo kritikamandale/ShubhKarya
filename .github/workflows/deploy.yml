@@ -104,7 +104,8 @@ jobs:
   e2e:
     name: E2E Tests (Playwright)
     needs: test
-    runs-on: ubuntu-latest
+    # Match the Linux dependencies supported by the locked Playwright release.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -154,8 +155,13 @@ jobs:
       - name: Initialize isolated PostgreSQL
         run: node tests/setup-postgres.mjs
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install browser system dependencies
+        run: npx playwright install-deps ${{ matrix.browser }}
+
+      - name: Install Playwright browser
+        env:
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '120000'
+        run: npx playwright install ${{ matrix.browser }}
 
       - name: Build application
         run: npm run build
